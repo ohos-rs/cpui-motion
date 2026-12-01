@@ -1,7 +1,7 @@
-//! Design-system spring and easing presets inspired by Apple HIG (`SwiftUI`),
+//! Design-system spring and easing tokens calibrated to Apple HIG (`SwiftUI`),
 //! Material Design 3, Fluent UI, and Tailwind CSS.
 
-/// Ready-made [`Spring`](crate::Spring) presets calibrated to major design systems.
+/// Ready-made [`Spring`](crate::Spring) physics calibrated to major design systems.
 pub mod springs {
     use std::time::Duration;
 

@@ -1,24 +1,24 @@
-//! Out-of-the-box component-level enter/exit [`PresencePreset`] configurations
+//! Out-of-the-box component-level enter/exit [`Presence`] transitions
 //! for dialogs, popovers, tooltips, toasts, drawers, sheets, lists, badges,
 //! backdrops, and page/tab transitions.
 
 use crate::animatable::MotionTransform;
 use crate::easing::Easing;
-use crate::presence::PresenceConfig;
+use crate::presence::{IntoPresenceConfig, PresenceConfig};
 use crate::spring::Spring;
 use crate::transition::Transition;
 use crate::tween::Tween;
 
-/// Ready-to-use enter/exit animation presets for common UI components and route transitions.
+/// Ready-to-use enter/exit transitions for common UI components and routes.
 ///
-/// Pass directly to [`crate::MotionUiExt::presence_preset`],
-/// [`crate::MotionUiExt::presence_group_preset`], or convert via `.config()` / `.into()`
-/// into a [`PresenceConfig<MotionTransform>`].
+/// Pass directly to [`crate::MotionUiExt::presence`] or
+/// [`crate::MotionUiExt::presence_group`], or customize via `.config()` /
+/// `.with_transition(...)`.
 ///
-/// Enabled by the `presets` Cargo feature (disabled by default).
+/// Enabled by the `effects` Cargo feature (disabled by default).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum PresencePreset {
+pub enum Presence {
     /// Centered dialog: smooth fade + 16 px rise with snappy enter and quick exit.
     Dialog,
     /// Emphasized modal: bouncy spring fade + scale from 92% + subtle 12 px rise.
@@ -69,8 +69,8 @@ pub enum PresencePreset {
     ZoomCard,
 }
 
-impl PresencePreset {
-    /// Every built-in [`PresencePreset`] (24 total).
+impl Presence {
+    /// Every built-in [`Presence`] transition (24 total).
     pub const ALL: &[Self] = &[
         Self::Dialog,
         Self::Modal,
@@ -98,7 +98,7 @@ impl PresencePreset {
         Self::ZoomCard,
     ];
 
-    /// Human-readable name for this presence preset.
+    /// Human-readable camelCase name for this transition.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -129,7 +129,7 @@ impl PresencePreset {
         }
     }
 
-    /// Builds the [`PresenceConfig<MotionTransform>`] for this preset.
+    /// Builds the [`PresenceConfig<MotionTransform>`] for this transition.
     #[must_use]
     pub fn config(self) -> PresenceConfig<MotionTransform> {
         let id = MotionTransform::IDENTITY;
@@ -327,7 +327,7 @@ impl PresencePreset {
         }
     }
 
-    /// Builds the preset config while overriding both enter and exit transitions.
+    /// Builds the config while overriding both enter and exit transitions.
     #[must_use]
     pub fn with_transition(
         self,
@@ -341,8 +341,16 @@ impl PresencePreset {
     }
 }
 
-impl From<PresencePreset> for PresenceConfig<MotionTransform> {
-    fn from(preset: PresencePreset) -> Self {
-        preset.config()
+impl From<Presence> for PresenceConfig<MotionTransform> {
+    fn from(transition: Presence) -> Self {
+        transition.config()
+    }
+}
+
+impl IntoPresenceConfig for Presence {
+    type Value = MotionTransform;
+
+    fn into_presence_config(self) -> PresenceConfig<MotionTransform> {
+        self.config()
     }
 }

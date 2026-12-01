@@ -1,21 +1,21 @@
-//! 130+ ready-made data-driven [`MotionPreset`] animations across Enter, Exit,
+//! 137 ready-made data-driven [`Effect`] animations across Enter, Exit,
 //! Attention, and Loop categories.
 //!
-//! Every preset compiles to pure `Copy` stack keyframes (`<= 8` stops) with zero heap
-//! allocations and can be played directly via [`crate::MotionUiExt::motion_preset`],
-//! [`crate::MotionUiExt::motion_trigger`], or converted to a [`MotionSpec`] with
-//! `.duration_ms(...)`, `.delay_ms(...)`, or `.spring(...)`.
+//! Every effect compiles to pure `Copy` stack keyframes (`<= 8` stops) with zero heap
+//! allocations and can be played directly via [`crate::MotionUiExt::play`],
+//! [`crate::MotionUiExt::play_on`], or customized with `.duration_ms(...)`,
+//! `.delay_ms(...)`, or `.with_spring(...)`.
 
 use crate::animatable::MotionTransform;
 use crate::easing::Easing;
 use crate::keyframes::{Keyframe, KeyframeTiming, Keyframes};
-use crate::preset::{MotionKind, MotionSpec};
+use crate::spec::{MotionKind, MotionSpec};
 use crate::spring::Spring;
 use crate::tween::{PlaybackDirection, Repeat};
 
-/// Thematic sub-group of a [`MotionPreset`] for discovery, galleries, and pickers.
+/// Thematic sub-group of an [`Effect`] for discovery, galleries, and pickers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum MotionGroup {
+pub enum EffectGroup {
     /// Opacity and directional fade motions.
     Fade,
     /// Unfaded directional slide motions (sheets, drawers, toasts).
@@ -40,8 +40,8 @@ pub enum MotionGroup {
     Ambient,
 }
 
-impl MotionGroup {
-    /// All preset groups in display order.
+impl EffectGroup {
+    /// All effect groups in display order.
     pub const ALL: &[Self] = &[
         Self::Fade,
         Self::Slide,
@@ -75,15 +75,15 @@ impl MotionGroup {
     }
 }
 
-/// 137 ready-made motion presets for CPUI containers, cards, dialogs, icons, and canvases.
+/// 137 ready-made keyframe animations for CPUI containers, cards, dialogs, icons, and canvases.
 ///
-/// Distances are in logical pixels sized for controls and cards. Every preset is
-/// pure `Copy` data (`MotionPreset::spec`) with zero heap allocation.
+/// Distances are in logical pixels sized for controls and cards. Every effect is
+/// pure `Copy` data (`Effect::spec`) with zero heap allocation.
 ///
-/// Enabled by the `presets` Cargo feature (disabled by default).
+/// Enabled by the `effects` Cargo feature (disabled by default).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum MotionPreset {
+pub enum Effect {
     // =========================================================================
     // Enter — Fade (13)
     // =========================================================================
@@ -431,8 +431,8 @@ pub enum MotionPreset {
     HeartbeatLoop,
 }
 
-impl MotionPreset {
-    /// Every built-in [`MotionPreset`] (137 total).
+impl Effect {
+    /// Every built-in [`Effect`] (137 total).
     pub const ALL: &[Self] = &[
         // Enter — Fade (13)
         Self::FadeIn,
@@ -591,13 +591,13 @@ impl MotionPreset {
         Self::HeartbeatLoop,
     ];
 
-    /// Looks up a preset by its camelCase [`name`](Self::name) (case-insensitive).
+    /// Looks up an effect by its camelCase [`name`](Self::name) (case-insensitive).
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.iter().copied().find(|p| p.name().eq_ignore_ascii_case(name))
     }
 
-    /// Returns the category ([`MotionKind`]) of this preset.
+    /// Returns the category ([`MotionKind`]) of this effect.
     #[must_use]
     pub const fn kind(self) -> MotionKind {
         match self {
@@ -744,9 +744,9 @@ impl MotionPreset {
         }
     }
 
-    /// Returns the thematic [`MotionGroup`] of this preset.
+    /// Returns the thematic [`EffectGroup`] of this effect.
     #[must_use]
-    pub const fn group(self) -> MotionGroup {
+    pub const fn group(self) -> EffectGroup {
         match self {
             Self::FadeIn
             | Self::FadeInUp
@@ -773,7 +773,7 @@ impl MotionPreset {
             | Self::FadeOutTopLeft
             | Self::FadeOutTopRight
             | Self::FadeOutBottomLeft
-            | Self::FadeOutBottomRight => MotionGroup::Fade,
+            | Self::FadeOutBottomRight => EffectGroup::Fade,
 
             Self::SlideInUp
             | Self::SlideInDown
@@ -786,7 +786,7 @@ impl MotionPreset {
             | Self::SlideOutUp
             | Self::SlideOutDown
             | Self::SlideOutLeft
-            | Self::SlideOutRight => MotionGroup::Slide,
+            | Self::SlideOutRight => EffectGroup::Slide,
 
             Self::ZoomIn
             | Self::ZoomInUp
@@ -806,7 +806,7 @@ impl MotionPreset {
             | Self::PopOut
             | Self::ShrinkOut
             | Self::CollapseOutX
-            | Self::CollapseOutY => MotionGroup::Zoom,
+            | Self::CollapseOutY => EffectGroup::Zoom,
 
             Self::BackInUp
             | Self::BackInDown
@@ -815,7 +815,7 @@ impl MotionPreset {
             | Self::BackOutUp
             | Self::BackOutDown
             | Self::BackOutLeft
-            | Self::BackOutRight => MotionGroup::Back,
+            | Self::BackOutRight => EffectGroup::Back,
 
             Self::BounceIn
             | Self::BounceInUp
@@ -826,7 +826,7 @@ impl MotionPreset {
             | Self::BounceOutUp
             | Self::BounceOutDown
             | Self::BounceOutLeft
-            | Self::BounceOutRight => MotionGroup::Bounce,
+            | Self::BounceOutRight => EffectGroup::Bounce,
 
             Self::RotateIn
             | Self::RotateInDownLeft
@@ -837,7 +837,7 @@ impl MotionPreset {
             | Self::RotateOut
             | Self::RotateOutDownLeft
             | Self::RotateOutDownRight
-            | Self::RollOut => MotionGroup::Rotate,
+            | Self::RollOut => EffectGroup::Rotate,
 
             Self::JackInTheBox
             | Self::LightSpeedInLeft
@@ -847,13 +847,13 @@ impl MotionPreset {
             | Self::LightSpeedOutLeft
             | Self::LightSpeedOutRight
             | Self::Hinge
-            | Self::DropOut => MotionGroup::Special,
+            | Self::DropOut => EffectGroup::Special,
 
             Self::Shake | Self::ShakeX | Self::ShakeY | Self::HeadShake | Self::Vibrate => {
-                MotionGroup::Shake
+                EffectGroup::Shake
             }
 
-            Self::RubberBand | Self::Jello | Self::Squish | Self::JellyTap => MotionGroup::Elastic,
+            Self::RubberBand | Self::Jello | Self::Squish | Self::JellyTap => EffectGroup::Elastic,
 
             Self::Bounce
             | Self::Jump
@@ -869,7 +869,7 @@ impl MotionPreset {
             | Self::Swing
             | Self::Tada
             | Self::Nod
-            | Self::BellRing => MotionGroup::Emphasis,
+            | Self::BellRing => EffectGroup::Emphasis,
 
             Self::Spin
             | Self::SpinReverse
@@ -889,11 +889,11 @@ impl MotionPreset {
             | Self::Wave
             | Self::DriftX
             | Self::DriftY
-            | Self::HeartbeatLoop => MotionGroup::Ambient,
+            | Self::HeartbeatLoop => EffectGroup::Ambient,
         }
     }
 
-    /// Returns the natural inverse enter/exit partner for paired presets, when one exists.
+    /// Returns the natural inverse enter/exit partner for paired effects, when one exists.
     #[must_use]
     pub const fn reverse_pair(self) -> Option<Self> {
         Some(match self {
@@ -983,7 +983,7 @@ impl MotionPreset {
         })
     }
 
-    /// Returns a human-readable camelCase name for this preset.
+    /// Returns a human-readable camelCase name for this effect.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -1163,7 +1163,7 @@ impl MotionPreset {
         self.spec().with_spring(spring)
     }
 
-    /// Builds the allocation-free [`MotionSpec`] for this preset.
+    /// Builds the allocation-free [`MotionSpec`] for this effect.
     #[must_use]
     pub fn spec(self) -> MotionSpec {
         let id = MotionTransform::IDENTITY;
@@ -2448,8 +2448,8 @@ impl MotionPreset {
     }
 }
 
-impl From<MotionPreset> for MotionSpec {
-    fn from(preset: MotionPreset) -> Self {
-        preset.spec()
+impl From<Effect> for MotionSpec {
+    fn from(effect: Effect) -> Self {
+        effect.spec()
     }
 }

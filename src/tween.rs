@@ -213,7 +213,7 @@ impl Tween {
         let elapsed = elapsed.max(0.0);
         if let Some(count) = total_iters {
             let total_dur = dur * f64::from(count);
-            if elapsed >= total_dur {
+            if elapsed + 1e-9 >= total_dur {
                 let last_idx = u64::from(count - 1);
                 let end = if self.direction.is_reversed(last_idx) {
                     0.0

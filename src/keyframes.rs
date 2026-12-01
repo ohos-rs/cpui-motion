@@ -461,7 +461,7 @@ impl ResolvedKeyframes {
 
         if let Some(count) = total_iters {
             let total_dur = dur * f64::from(count);
-            if active_elapsed >= total_dur {
+            if active_elapsed + 1e-9 >= total_dur {
                 return (end_ch, true);
             }
         }

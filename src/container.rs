@@ -553,72 +553,70 @@ impl<'u, 'a, K: Hash> MotionContainer<'u, 'a, K> {
         if condition { f(self) } else { self }
     }
 
-    /// Applies an initial entrance transform from a [`MotionPreset`](crate::MotionPreset).
-    ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_enter(self, preset: crate::MotionPreset) -> Self {
-        let start = preset.spec().start_transform();
+    /// Applies an initial entrance transform from a [`MotionSpec`](crate::MotionSpec)
+    /// (or built-in `Effect` when the `effects` feature is enabled).
+    pub fn enter(self, spec: impl Into<crate::MotionSpec>) -> Self {
+        let start = spec.into().start_transform();
         self.initial(|s| start.apply_to_style(s))
     }
 
-    /// Out-of-the-box hover elevation card effect: smoothly lifts `-3 px` with a deeper
-    /// shadow on hover and settles back down when pressed.
+    /// Hover elevation card motion: smoothly lifts `-3 px` with a deeper shadow on hover
+    /// and settles back down when pressed.
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_card_lift(self) -> Self {
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn hover_lift(self) -> Self {
         let shadow_color = self.ui.theme().shadow;
-        self.transition(crate::presets::springs::m3_fast_spatial())
+        self.transition(crate::effects::springs::m3_fast_spatial())
             .while_hover(|s| s.offset(0, -3).shadow(20, 6, shadow_color))
             .while_press(|s| s.offset(0, 0).shadow(8, 1, shadow_color))
     }
 
-    /// Out-of-the-box tactile press response: subtle `-1 px` hover lift and crisp `+1.5 px`
-    /// press dip with a fast tap spring.
+    /// Tactile button press motion: subtle `-1 px` hover lift and crisp `+1.5 px` press dip
+    /// with a fast tap spring.
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_tactile_press(self) -> Self {
-        self.transition(crate::presets::springs::button_tap())
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn tactile(self) -> Self {
+        self.transition(crate::effects::springs::button_tap())
             .while_hover(|s| s.offset(0, -1))
             .while_press(|s| s.offset(0, 1.5))
     }
 
-    /// Out-of-the-box rightward hover nudge (ideal for links, chevrons, and action rows).
+    /// Rightward hover nudge (ideal for links, chevrons, and action rows).
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_nudge_right(self, distance: f32) -> Self {
-        self.transition(crate::presets::springs::button_tap())
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn nudge_right(self, distance: f32) -> Self {
+        self.transition(crate::effects::springs::button_tap())
             .while_hover(|s| s.offset(distance, 0))
     }
 
-    /// Out-of-the-box leftward hover nudge (ideal for back buttons and breadcrumbs).
+    /// Leftward hover nudge (ideal for back buttons and breadcrumbs).
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_nudge_left(self, distance: f32) -> Self {
-        self.transition(crate::presets::springs::button_tap())
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn nudge_left(self, distance: f32) -> Self {
+        self.transition(crate::effects::springs::button_tap())
             .while_hover(|s| s.offset(-distance, 0))
     }
 
-    /// Out-of-the-box upward hover nudge (ideal for icon buttons and floating chips).
+    /// Upward hover nudge (ideal for icon buttons and floating chips).
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_nudge_up(self, distance: f32) -> Self {
-        self.transition(crate::presets::springs::button_tap())
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn nudge_up(self, distance: f32) -> Self {
+        self.transition(crate::effects::springs::button_tap())
             .while_hover(|s| s.offset(0, -distance))
     }
 
-    /// Out-of-the-box soft hover & press highlight tint using the active theme's accent color.
+    /// Soft hover & press highlight tint using the active theme's accent color.
     ///
-    /// Requires the `presets` Cargo feature.
-    #[cfg(feature = "presets")]
-    pub fn preset_soft_highlight(self) -> Self {
+    /// Requires the `effects` Cargo feature.
+    #[cfg(feature = "effects")]
+    pub fn hover_highlight(self) -> Self {
         let accent = self.ui.theme().accent;
-        self.transition(crate::presets::springs::m3_fast_effects())
+        self.transition(crate::effects::springs::m3_fast_effects())
             .while_hover(|s| s.bg(accent.alpha(0.10)).border(1, accent.alpha(0.35)))
             .while_press(|s| s.bg(accent.alpha(0.18)).border(1, accent.alpha(0.55)))
     }

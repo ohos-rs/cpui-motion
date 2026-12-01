@@ -20,14 +20,15 @@
 //! - **Reduced motion**: automatically follows `ui.theme().motion <= 0.0` (with subtree and
 //!   per-animation overrides via [`MotionConfig`] and [`ReducedMotion`]).
 //!
-//! # Optional `presets` feature (off by default)
+//! # Optional `effects` feature (off by default)
 //!
-//! Enable `features = ["presets"]` to unlock the ready-made preset catalog:
-//! 137 keyframe `MotionPreset` effects, 24 UI component `PresencePreset` transitions,
+//! Enable `features = ["effects"]` to unlock the built-in animation catalog:
+//! 137 keyframe `Effect` animations, 24 UI component `Presence` transitions,
 //! design-system springs & easings (`SwiftUI`, Material 3, Fluent, Tailwind),
-//! choreography presets, interactive `MotionContainer` modifiers, and procedural UI
-//! effects (shimmer, typing dots, pulse rings, indeterminate progress bars, count-up,
-//! typewriter, Oklab rainbow, marquee).
+//! choreography helpers, interactive `MotionContainer` modifiers (`.hover_lift()`,
+//! `.tactile()`, `.nudge_right()`, `.hover_highlight()`), and procedural UI animations
+//! (`ui.shimmer`, `ui.typing_dots`, `ui.pulse_ring`, `ui.indeterminate_bar`,
+//! `ui.count_up`, `ui.typewriter`, `ui.rainbow_oklab`, `ui.marquee`).
 //!
 //! # Quick start
 //!
@@ -69,6 +70,8 @@
 mod animatable;
 mod container;
 mod easing;
+#[cfg(feature = "effects")]
+pub mod effects;
 mod engine;
 mod ext;
 mod gesture;
@@ -76,9 +79,7 @@ mod inertia;
 mod keyframes;
 mod layout;
 mod presence;
-mod preset;
-#[cfg(feature = "presets")]
-pub mod presets;
+mod spec;
 mod spring;
 mod transition;
 mod tween;
@@ -88,6 +89,8 @@ mod variants;
 pub use animatable::{Animatable, Interpolate, MAX_CHANNELS, MotionTransform, OklabColor, Phase};
 pub use container::MotionContainer;
 pub use easing::{Curve, EaseMode, Easing, StepPosition, heartbeat, sample_easing};
+#[cfg(feature = "effects")]
+pub use effects::{Effect, EffectGroup, Presence};
 pub use engine::MotionOutput;
 pub use ext::{KeyframesBuilder, MotionBuilder, MotionUiExt};
 pub use gesture::{
@@ -97,10 +100,10 @@ pub use gesture::{
 pub use inertia::{DEFAULT_DECELERATION, DEFAULT_REST_SPEED, Inertia, sample_decay};
 pub use keyframes::{Keyframe, KeyframeTiming, Keyframes, MAX_KEYFRAMES, ResolvedKeyframes};
 pub use layout::{FlipBuilder, RevealAxis, RevealBuilder, flip_rect, follow_rect};
-pub use presence::{PresenceConfig, PresencePhase, PresenceState, presence, presence_group};
-pub use preset::{MotionKind, MotionSpec};
-#[cfg(feature = "presets")]
-pub use presets::{MotionGroup, MotionPreset, PresencePreset};
+pub use presence::{
+    IntoPresenceConfig, PresenceConfig, PresencePhase, PresenceState, presence, presence_group,
+};
+pub use spec::{MotionKind, MotionSpec};
 pub use spring::{MAX_SAMPLES, Spring, SpringState, sample_spring};
 pub use transition::{MotionConfig, Playback, ReducedMotion, Transition, with_motion_config};
 pub use tween::{PlaybackDirection, Repeat, Tween};
@@ -115,12 +118,12 @@ pub use variants::{Orchestration, Stagger, StaggerFrom, VariantScope, When, stag
 pub mod prelude {
     pub use crate::{
         Animatable, Curve, DragAxis, DragConfig, DragRelease, DragState, EaseMode, Easing,
-        Extrapolate, Inertia, Interpolate, Keyframe, KeyframeTiming, Keyframes, MotionConfig,
-        MotionContainer, MotionKind, MotionOutput, MotionSpec, MotionTransform, MotionUiExt,
-        MotionValue, OklabColor, Orchestration, Phase, Playback, PlaybackDirection, PresenceConfig,
-        PresencePhase, PresenceState, ReducedMotion, Repeat, RevealAxis, Sequence, Spring, Stagger,
-        StaggerFrom, StepPosition, Transition, Tween, VariantScope, When,
+        Extrapolate, Inertia, Interpolate, IntoPresenceConfig, Keyframe, KeyframeTiming, Keyframes,
+        MotionConfig, MotionContainer, MotionKind, MotionOutput, MotionSpec, MotionTransform,
+        MotionUiExt, MotionValue, OklabColor, Orchestration, Phase, Playback, PlaybackDirection,
+        PresenceConfig, PresencePhase, PresenceState, ReducedMotion, Repeat, RevealAxis, Sequence,
+        Spring, Stagger, StaggerFrom, StepPosition, Transition, Tween, VariantScope, When,
     };
-    #[cfg(feature = "presets")]
-    pub use crate::{MotionGroup, MotionPreset, PresencePreset};
+    #[cfg(feature = "effects")]
+    pub use crate::{Effect, EffectGroup, Presence};
 }

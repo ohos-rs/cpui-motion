@@ -259,13 +259,13 @@ impl Showcase {
                 }
             });
 
-            #[cfg(feature = "presets")]
+            #[cfg(feature = "effects")]
             let (shake, jump, float) = (
-                ui.motion_trigger("shake", self.shake_count, MotionPreset::Shake),
-                ui.motion_trigger("jump", self.jump_count, MotionPreset::Jump),
-                ui.motion_preset("float", MotionPreset::Float),
+                ui.play_on("shake", self.shake_count, Effect::Shake),
+                ui.play_on("jump", self.jump_count, Effect::Jump),
+                ui.play("float", Effect::Float),
             );
-            #[cfg(not(feature = "presets"))]
+            #[cfg(not(feature = "effects"))]
             let (shake, jump, float) = {
                 let id = MotionTransform::IDENTITY;
                 let shake_spec = MotionSpec::new(
@@ -288,9 +288,9 @@ impl Showcase {
                     KeyframeTiming::ms(1600.0).ease(Easing::EASE_IN_OUT_SINE).infinite(),
                 );
                 (
-                    ui.motion_trigger("shake", self.shake_count, shake_spec),
-                    ui.motion_trigger("jump", self.jump_count, jump_spec),
-                    ui.motion_preset("float", float_spec),
+                    ui.play_on("shake", self.shake_count, shake_spec),
+                    ui.play_on("jump", self.jump_count, jump_spec),
+                    ui.play("float", float_spec),
                 )
             };
 

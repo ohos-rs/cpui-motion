@@ -5,7 +5,7 @@ State-driven, velocity-preserving, zero-allocation animation library for **CPUI*
 Designed specifically around CPUI's immediate-mode CPU rendering architecture, combining:
 - **GPUI**'s closed-form harmonic oscillator springs (`propagator`, `step_ramp`, `settle_time`, unbounded `Phase`)
 - **`gpui-motion`**'s declarative state-driven target model, velocity-preserving retargeting, stack-packed `Animatable` channels (`MAX_CHANNELS = 8`), `Presence`, `Variants`, and FLIP layout animations
-- **NSH**'s overflow-safe `f64` spring math, full CSS/RN easing & `steps()` curves, closed-form bounded bouncing `Inertia`, WAAPI `Keyframes`, `MotionPreset` library, `DiffClamp`, and "pointer follows the hand" gesture discipline
+- **NSH**'s overflow-safe `f64` spring math, full CSS/RN easing & `steps()` curves, closed-form bounded bouncing `Inertia`, WAAPI `Keyframes`, `Effect` catalog, `DiffClamp`, and "pointer follows the hand" gesture discipline
 
 ## Architectural Alignment with CPUI
 
@@ -89,35 +89,35 @@ impl App for Demo {
 | `Variants` & `Stagger` | `StaggerFrom::{First, Last, Center, Index}`, capped list stagger, `When::{Together, BeforeChildren, AfterChildren}` |
 | `MotionValue`, `DiffClamp`, `Sequence` | Standalone app-owned animated value, scroll-linked `DiffClamp` with settling, piecewise `interpolate_range` / `interpolate_oklab_colors`, stack-backed `Sequence` |
 
-## Optional `presets` Feature (Off by Default)
+## Optional `effects` Feature (Off by Default)
 
-To keep default builds minimal and aligned with CPUI's pay-only-for-what-you-use philosophy, the out-of-the-box preset catalog is disabled by default (`default = []`). Enable it in `Cargo.toml`:
+To keep default builds minimal and aligned with CPUI's pay-only-for-what-you-use philosophy, the built-in animation catalog is disabled by default (`default = []`). Enable it in `Cargo.toml`:
 
 ```toml
 [dependencies]
-cpui-motion = { version = "0.1", features = ["presets"] }
+cpui-motion = { version = "0.1", features = ["effects"] }
 ```
 
-Enabling `presets` unlocks:
-- **137 `MotionPreset` animations** (`Enter` 51 · `Exit` 43 · `Attention` 24 · `Loop` 19) across 11 `MotionGroup`s (`Fade`, `Slide`, `Zoom`, `Back`, `Bounce`, `Rotate`, `Special`, `Shake`, `Elastic`, `Emphasis`, `Ambient`) with `.reverse_pair()`, `.from_name()`, `.duration_ms()`, `.delay_ms()`, and `.with_spring()`.
-- **24 `PresencePreset` component transitions**: `Dialog`, `Modal`, `Popover`, `Dropdown`, `Tooltip`, `Toast{Top,Bottom,Left,Right}`, `Drawer{Left,Right}`, `BottomSheet`, `TopSheet`, `Banner`, `MenuItem`, `ListItem`, `Badge`, `Backdrop`, `Page{Push,Pop,Crossfade}`, `TabSlide{Left,Right}`, `ZoomCard`.
-- **Interactive `MotionContainer` shortcuts**: `.preset_card_lift()`, `.preset_tactile_press()`, `.preset_nudge_{right,left,up}()`, `.preset_soft_highlight()`, `.preset_enter(...)`.
-- **Design-system tokens**: `presets::springs::*` & `presets::easings::*` (`SwiftUI`/Apple HIG, Material Design 3, Fluent UI, Tailwind).
-- **Choreography presets**: `presets::choreography::{list_cascade, menu_cascade, hero_entrance, grid_center_ripple, grid_ripple_from, exit_reverse, modal_sequence}`.
-- **Procedural UI effects** (`presets::effects` & `ui.effect_*`, all zero-allocation): `shimmer`, `skeleton_pulse`, `typing_dots`, `spinner_angle`, `pulse_ring`, `indeterminate_bar`, `count_up`, `typewriter`, `rainbow_oklab`, `marquee`.
+Enabling `effects` unlocks:
+- **137 `Effect` keyframe animations** (`Enter` 51 · `Exit` 43 · `Attention` 24 · `Loop` 19) across 11 `EffectGroup`s (`Fade`, `Slide`, `Zoom`, `Back`, `Bounce`, `Rotate`, `Special`, `Shake`, `Elastic`, `Emphasis`, `Ambient`) — played via `ui.play(key, Effect::BounceIn)` and `ui.play_on(key, trigger, Effect::Shake)`, with `.reverse_pair()`, `.from_name()`, `.duration_ms()`, `.delay_ms()`, and `.with_spring()`.
+- **24 `Presence` component transitions**: `Dialog`, `Modal`, `Popover`, `Dropdown`, `Tooltip`, `Toast{Top,Bottom,Left,Right}`, `Drawer{Left,Right}`, `BottomSheet`, `TopSheet`, `Banner`, `MenuItem`, `ListItem`, `Badge`, `Backdrop`, `Page{Push,Pop,Crossfade}`, `TabSlide{Left,Right}`, `ZoomCard` — passed directly to the unified `ui.presence(...)` and `ui.presence_group(...)`.
+- **Interactive `MotionContainer` modifiers**: `.enter(...)`, `.hover_lift()`, `.tactile()`, `.nudge_{right,left,up}()`, `.hover_highlight()`.
+- **Design-system tokens**: `effects::springs::*` & `effects::easings::*` (`SwiftUI`/Apple HIG, Material Design 3, Fluent UI, Tailwind).
+- **Choreography patterns**: `effects::choreography::{list_cascade, menu_cascade, hero_entrance, grid_center_ripple, grid_ripple_from, exit_reverse, modal_sequence}`.
+- **Procedural UI animations** (zero-allocation, available directly on `Ui` or `cpui_motion::effects::*`): `ui.shimmer`, `ui.skeleton_pulse`, `ui.typing_dots`, `ui.spinner_angle`, `ui.pulse_ring`, `ui.indeterminate_bar`, `ui.count_up`, `ui.typewriter`, `ui.rainbow_oklab`, `ui.marquee`.
 
 ## Running Tests & Showcase
 
 ```bash
-# Default (minimal core, presets disabled)
+# Default (minimal core, effects disabled)
 cargo test
 cargo clippy --all-targets
 cargo run --release --example showcase
 
-# With optional presets catalog enabled
-cargo test --features presets
-cargo clippy --all-targets --features presets
-cargo run --release --features presets --example presets_gallery
+# With optional effects catalog enabled
+cargo test --features effects
+cargo clippy --all-targets --features effects
+cargo run --release --features effects --example gallery
 ```
 
 ## License

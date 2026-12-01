@@ -93,12 +93,12 @@ impl App for EverythingAnimated {
         } else {
             1.0
         };
-        #[cfg(feature = "presets")]
-        let preset_fx = ui.motion_preset("enter", MotionPreset::FadeInUp);
-        #[cfg(not(feature = "presets"))]
-        let preset_fx = {
+        #[cfg(feature = "effects")]
+        let enter_fx = ui.play("enter", Effect::FadeInUp);
+        #[cfg(not(feature = "effects"))]
+        let enter_fx = {
             let id = MotionTransform::IDENTITY;
-            ui.motion_preset(
+            ui.play(
                 "enter",
                 MotionSpec::new(
                     Keyframes::from_values([id.with_opacity(0.0).with_offset(0.0, 20.0), id]),
@@ -108,24 +108,24 @@ impl App for EverythingAnimated {
         };
         let mv_val = self.mv.update(ui);
 
-        #[cfg(feature = "presets")]
-        let _preset_effects = if self.pulse {
-            let s = ui.effect_shimmer("fx-shimmer");
-            let sk = ui.effect_skeleton_pulse("fx-skel");
-            let dots = ui.effect_typing_dots("fx-dots", 3);
-            let ang = ui.effect_spinner_angle("fx-spin", 900.0);
-            let ring = ui.effect_pulse_ring("fx-ring");
-            let bar = ui.effect_indeterminate_bar("fx-bar");
-            let rb = ui.effect_rainbow_oklab("fx-rainbow", 4000.0, 0.68, 0.16);
-            let mq = ui.effect_marquee("fx-marquee", 200.0, 40.0);
+        #[cfg(feature = "effects")]
+        let _procedural = if self.pulse {
+            let s = ui.shimmer("fx-shimmer");
+            let sk = ui.skeleton_pulse("fx-skel");
+            let dots = ui.typing_dots("fx-dots", 3);
+            let ang = ui.spinner_angle("fx-spin", 900.0);
+            let ring = ui.pulse_ring("fx-ring");
+            let bar = ui.indeterminate_bar("fx-bar");
+            let rb = ui.rainbow_oklab("fx-rainbow", 4000.0, 0.68, 0.16);
+            let mq = ui.marquee("fx-marquee", 200.0, 40.0);
             (s + sk + dots[0] + ang + ring.0 + bar.1 + mq, rb)
         } else {
             (0.0, Color::hex(0x000000).alpha(0.0))
         };
-        #[cfg(feature = "presets")]
-        let _counter = ui.effect_count_up("fx-counter", if self.open { 100.0 } else { 20.0 });
-        #[cfg(feature = "presets")]
-        let _typed = ui.effect_typewriter("fx-tw", 24, 60.0);
+        #[cfg(feature = "effects")]
+        let _counter = ui.count_up("fx-counter", if self.open { 100.0 } else { 20.0 });
+        #[cfg(feature = "effects")]
+        let _typed = ui.typewriter("fx-tw", 24, 60.0);
 
         ui.column().p(16).gap(8).children(|ui| {
             // Static text exercises the text pipeline without rasterizing new
@@ -135,9 +135,9 @@ impl App for EverythingAnimated {
             ui.motion_row("hero")
                 .transition(Spring::snappy())
                 .size(100, 32)
-                .offset(x + mv_val * 0.1, preset_fx.offset_y)
+                .offset(x + mv_val * 0.1, enter_fx.offset_y)
                 .bg(color.into_color())
-                .opacity(kf_v * preset_fx.opacity)
+                .opacity(kf_v * enter_fx.opacity)
                 .rounded(phase.interpolate_clamped(4.0_f32, 12.0))
                 .children(|_| {});
 

@@ -1,42 +1,43 @@
-//! Interactive gallery of the `cpui-motion` `presets` feature (137 `MotionPreset`s,
-//! 24 `PresencePreset`s, interactive container presets, and procedural UI effects).
+//! Interactive gallery of the `cpui-motion` `effects` feature:
+//! 137 `Effect` animations, 24 `Presence` component transitions, interactive
+//! `MotionContainer` modifiers, and 10 procedural UI effects.
 //!
-//! Run with: `cargo run --release --features presets --example presets_gallery`
+//! Run with: `cargo run --release --features effects --example gallery`
 
 use cpui::{App, Appearance, Color, Options, Rect, Sizing, Ui};
 use cpui_motion::prelude::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum View {
-    MotionCatalog,
-    PresenceCatalog,
-    EffectsAndContainers,
+    Effects,
+    Presence,
+    Procedural,
 }
 
-struct PresetsGallery {
+struct Gallery {
     view: View,
     dark: bool,
     slow_mo: bool,
     kind_filter: MotionKind,
-    selected_motion: MotionPreset,
+    selected_effect: Effect,
     play_trigger: u64,
-    selected_presence: PresencePreset,
+    selected_presence: Presence,
     presence_open: bool,
     presence_epoch: u64,
     counter_target: f32,
     typewriter_epoch: u64,
 }
 
-impl Default for PresetsGallery {
+impl Default for Gallery {
     fn default() -> Self {
         Self {
-            view: View::MotionCatalog,
+            view: View::Effects,
             dark: false,
             slow_mo: false,
             kind_filter: MotionKind::Enter,
-            selected_motion: MotionPreset::BounceIn,
+            selected_effect: Effect::BounceIn,
             play_trigger: 1,
-            selected_presence: PresencePreset::Dialog,
+            selected_presence: Presence::Dialog,
             presence_open: true,
             presence_epoch: 0,
             counter_target: 12_480.0,
@@ -45,7 +46,7 @@ impl Default for PresetsGallery {
     }
 }
 
-impl App for PresetsGallery {
+impl App for Gallery {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         let cfg = MotionConfig::new().time_scale(if self.slow_mo { 0.35 } else { 1.0 });
         ui.motion_config(cfg, |ui| {
@@ -53,24 +54,24 @@ impl App for PresetsGallery {
                 self.header(ui);
                 self.nav(ui);
                 ui.scroll().fill().children(|ui| match self.view {
-                    View::MotionCatalog => self.motion_catalog(ui),
-                    View::PresenceCatalog => self.presence_catalog(ui),
-                    View::EffectsAndContainers => self.effects_view(ui),
+                    View::Effects => self.effects_catalog(ui),
+                    View::Presence => self.presence_catalog(ui),
+                    View::Procedural => self.procedural_view(ui),
                 });
             });
         });
     }
 }
 
-impl PresetsGallery {
+impl Gallery {
     fn header(&mut self, ui: &mut Ui<'_>) {
         ui.row().w_fill().gap(12).children(|ui| {
             ui.column().gap(2).children(|ui| {
-                ui.title("cpui-motion presets gallery");
+                ui.title("cpui-motion gallery");
                 ui.text(format_args!(
-                    "{} MotionPresets · {} PresencePresets · procedural UI effects",
-                    MotionPreset::ALL.len(),
-                    PresencePreset::ALL.len()
+                    "{} Effects · {} Presence transitions · procedural UI animations",
+                    Effect::ALL.len(),
+                    Presence::ALL.len()
                 ))
                 .muted();
             });
@@ -89,9 +90,9 @@ impl PresetsGallery {
     fn nav(&mut self, ui: &mut Ui<'_>) {
         ui.row().gap(8).children(|ui| {
             for (v, label) in [
-                (View::MotionCatalog, "137 MotionPresets"),
-                (View::PresenceCatalog, "24 PresencePresets"),
-                (View::EffectsAndContainers, "Effects & Containers"),
+                (View::Effects, "137 Effects"),
+                (View::Presence, "24 Presence"),
+                (View::Procedural, "Procedural & Containers"),
             ] {
                 let active = self.view == v;
                 let btn = ui.button(label);
@@ -103,43 +104,41 @@ impl PresetsGallery {
         });
     }
 
-    fn motion_catalog(&mut self, ui: &mut Ui<'_>) {
+    fn effects_catalog(&mut self, ui: &mut Ui<'_>) {
         let t = ui.theme();
         ui.column().w_fill().gap(16).children(|ui| {
-            // Stage preview.
-            let fx = if self.selected_motion.kind() == MotionKind::Loop {
-                ui.motion_preset(("loop", self.selected_motion), self.selected_motion)
+            let fx = if self.selected_effect.kind() == MotionKind::Loop {
+                ui.play(("loop", self.selected_effect), self.selected_effect)
             } else {
-                ui.motion_trigger(
-                    ("stage", self.selected_motion),
+                ui.play_on(
+                    ("stage", self.selected_effect),
                     self.play_trigger,
-                    self.selected_motion,
+                    self.selected_effect,
                 )
             };
 
             ui.card().gap(12).children(|ui| {
                 ui.row().w_fill().gap(10).children(|ui| {
-                    ui.heading(self.selected_motion.name());
+                    ui.heading(self.selected_effect.name());
                     ui.text(format_args!(
                         "[{:?} · {}]",
-                        self.selected_motion.kind(),
-                        self.selected_motion.group().label()
+                        self.selected_effect.kind(),
+                        self.selected_effect.group().label()
                     ))
                     .muted();
                     ui.spacer();
                     if ui.button("Replay").primary().clicked() {
                         self.play_trigger += 1;
                     }
-                    if let Some(pair) = self.selected_motion.reverse_pair()
+                    if let Some(pair) = self.selected_effect.reverse_pair()
                         && ui.button(format!("Pair: {}", pair.name())).outline().clicked()
                     {
-                        self.selected_motion = pair;
+                        self.selected_effect = pair;
                         self.kind_filter = pair.kind();
                         self.play_trigger += 1;
                     }
                 });
 
-                // Canvas stage rendering offset + scale + rotation + opacity faithfully.
                 let accent = t.accent;
                 let bg = t.muted;
                 ui.canvas(Sizing::FILL, 140).paint(|p| {
@@ -176,7 +175,6 @@ impl PresetsGallery {
                 .muted();
             });
 
-            // Kind filter tabs.
             ui.row().gap(8).children(|ui| {
                 for (kind, label) in [
                     (MotionKind::Enter, "Enter"),
@@ -184,7 +182,7 @@ impl PresetsGallery {
                     (MotionKind::Attention, "Attention"),
                     (MotionKind::Loop, "Loop"),
                 ] {
-                    let count = MotionPreset::ALL.iter().filter(|p| p.kind() == kind).count();
+                    let count = Effect::ALL.iter().filter(|e| e.kind() == kind).count();
                     let btn = ui.button(format!("{label} ({count})"));
                     let resp = if self.kind_filter == kind {
                         btn.primary()
@@ -197,24 +195,20 @@ impl PresetsGallery {
                 }
             });
 
-            // Preset buttons arranged in rows of 5.
-            let filtered: Vec<MotionPreset> = MotionPreset::ALL
-                .iter()
-                .copied()
-                .filter(|p| p.kind() == self.kind_filter)
-                .collect();
+            let filtered: Vec<Effect> =
+                Effect::ALL.iter().copied().filter(|e| e.kind() == self.kind_filter).collect();
             ui.column().w_fill().gap(6).children(|ui| {
                 for chunk in filtered.chunks(5) {
                     ui.row().gap(6).children(|ui| {
-                        for &preset in chunk {
-                            let btn = ui.button(preset.name()).small();
-                            let resp = if self.selected_motion == preset {
+                        for &effect in chunk {
+                            let btn = ui.button(effect.name()).small();
+                            let resp = if self.selected_effect == effect {
                                 btn.primary()
                             } else {
                                 btn.outline()
                             };
                             if resp.clicked() {
-                                self.selected_motion = preset;
+                                self.selected_effect = effect;
                                 self.play_trigger += 1;
                             }
                         }
@@ -229,7 +223,7 @@ impl PresetsGallery {
         ui.column().w_fill().gap(16).children(|ui| {
             ui.card().gap(12).children(|ui| {
                 ui.row().w_fill().gap(10).children(|ui| {
-                    ui.heading(format!("PresencePreset::{}", self.selected_presence.name()));
+                    ui.heading(format!("Presence::{}", self.selected_presence.name()));
                     ui.spacer();
                     if ui
                         .button(if self.presence_open { "Exit" } else { "Enter" })
@@ -248,7 +242,7 @@ impl PresetsGallery {
                     .rounded_md()
                     .overflow_hidden()
                     .children(|ui| {
-                        ui.presence_preset(
+                        ui.presence(
                             (
                                 "presence-preview",
                                 self.selected_presence,
@@ -277,17 +271,17 @@ impl PresetsGallery {
             });
 
             ui.column().w_fill().gap(6).children(|ui| {
-                for chunk in PresencePreset::ALL.chunks(6) {
+                for chunk in Presence::ALL.chunks(6) {
                     ui.row().gap(6).children(|ui| {
-                        for &preset in chunk {
-                            let btn = ui.button(preset.name()).small();
-                            let resp = if self.selected_presence == preset {
+                        for &transition in chunk {
+                            let btn = ui.button(transition.name()).small();
+                            let resp = if self.selected_presence == transition {
                                 btn.primary()
                             } else {
                                 btn.outline()
                             };
                             if resp.clicked() {
-                                self.selected_presence = preset;
+                                self.selected_presence = transition;
                                 self.presence_open = true;
                                 self.presence_epoch += 1;
                             }
@@ -298,15 +292,14 @@ impl PresetsGallery {
         });
     }
 
-    fn effects_view(&mut self, ui: &mut Ui<'_>) {
+    fn procedural_view(&mut self, ui: &mut Ui<'_>) {
         let t = ui.theme();
         ui.column().w_fill().gap(16).children(|ui| {
-            // Interactive MotionContainer presets.
             ui.card().gap(12).children(|ui| {
-                ui.heading("Interactive MotionContainer Presets");
+                ui.heading("Interactive MotionContainer Modifiers");
                 ui.row().w_fill().gap(12).children(|ui| {
-                    ui.motion_card("lift").w(180).preset_card_lift().children(|ui| {
-                        ui.heading("Card Lift");
+                    ui.motion_card("lift").w(180).hover_lift().children(|ui| {
+                        ui.heading("Hover Lift");
                         ui.text("Hover to lift & deepen shadow").muted();
                     });
                     ui.motion_row("tactile")
@@ -314,7 +307,7 @@ impl PresetsGallery {
                         .center()
                         .bg(t.accent)
                         .rounded(t.radius)
-                        .preset_tactile_press()
+                        .tactile()
                         .children(|ui| {
                             ui.text("Tactile Press").text_color(Color::hex(0xffffff));
                         });
@@ -323,20 +316,19 @@ impl PresetsGallery {
                         .center()
                         .bg(t.muted)
                         .rounded(t.radius)
-                        .preset_nudge_right(6.0)
+                        .nudge_right(6.0)
+                        .hover_highlight()
                         .children(|ui| {
                             ui.text("Nudge Right ->");
                         });
                 });
             });
 
-            // Procedural UI effects.
             ui.card().gap(12).children(|ui| {
-                ui.heading("Procedural UI Effects (Zero-Allocation)");
+                ui.heading("Procedural UI Animations (Zero-Allocation)");
 
-                // 1. Skeleton shimmer + pulse.
-                let shimmer_t = ui.effect_shimmer("skel-shimmer");
-                let skel_alpha = ui.effect_skeleton_pulse("skel-pulse");
+                let shimmer_t = ui.shimmer("skel-shimmer");
+                let skel_alpha = ui.skeleton_pulse("skel-pulse");
                 ui.row().gap(12).children(|ui| {
                     ui.row().size(180, 20).bg(t.muted).rounded_md().overflow_hidden().children(
                         |ui| {
@@ -355,11 +347,11 @@ impl PresetsGallery {
                         .children(|_| {});
                 });
 
-                // 2. Typing dots + indeterminate progress bar + rainbow swatch + radar ping.
-                let dots = ui.effect_typing_dots("chat-dots", 3);
-                let (bar_start, bar_end) = ui.effect_indeterminate_bar("loading-bar");
-                let rainbow = ui.effect_rainbow_oklab("rainbow", 4000.0, 0.68, 0.16);
-                let (ring_scale, ring_alpha) = ui.effect_pulse_ring("radar");
+                let dots = ui.typing_dots("chat-dots", 3);
+                let (bar_start, bar_end) = ui.indeterminate_bar("loading-bar");
+                let rainbow = ui.rainbow_oklab("rainbow", 4000.0, 0.68, 0.16);
+                let (ring_scale, ring_alpha) = ui.pulse_ring("radar");
+                let spin_deg = ui.spinner_angle("spinner", 900.0);
 
                 ui.row().gap(20).children(|ui| {
                     ui.row().p(8).gap(6).bg_muted().rounded_full().children(|ui| {
@@ -393,8 +385,6 @@ impl PresetsGallery {
                         p.rounded(Rect::new(12.0, 12.0, 12.0, 12.0), 6.0, t.accent);
                     });
 
-                    // Synchronized spinner.
-                    let spin_deg = ui.effect_spinner_angle("spinner", 900.0);
                     ui.canvas(36, 36).paint(|p| {
                         let rad = spin_deg.to_radians();
                         let (s, c) = rad.sin_cos();
@@ -408,8 +398,7 @@ impl PresetsGallery {
                     });
                 });
 
-                // 3. Marquee ticker.
-                let mq = ui.effect_marquee("ticker", 320.0, 64.0);
+                let mq = ui.marquee("ticker", 320.0, 64.0);
                 ui.row()
                     .w(320)
                     .h(26)
@@ -418,19 +407,18 @@ impl PresetsGallery {
                     .overflow_hidden()
                     .children(|ui| {
                         ui.row().offset(-mq, 3).gap(16).children(|ui| {
-                            ui.text("cpui-motion · 137 MotionPresets · 24 PresencePresets · 0-alloc CPU physics");
-                            ui.text("cpui-motion · 137 MotionPresets · 24 PresencePresets · 0-alloc CPU physics");
+                            ui.text(
+                                "cpui-motion · 137 Effects · 24 Presence transitions · 0-alloc CPU physics",
+                            );
+                            ui.text(
+                                "cpui-motion · 137 Effects · 24 Presence transitions · 0-alloc CPU physics",
+                            );
                         });
                     });
 
-                // 4. Count-up & Typewriter.
-                let shown_num = ui.effect_count_up("kpi", self.counter_target);
-                let sample = "Zero-allocation CPU animations with cpui-motion presets!";
-                let chars = ui.effect_typewriter(
-                    ("tw", self.typewriter_epoch),
-                    sample.chars().count(),
-                    32.0,
-                );
+                let shown_num = ui.count_up("kpi", self.counter_target);
+                let sample = "Zero-allocation CPU animations with cpui-motion effects!";
+                let chars = ui.typewriter(("tw", self.typewriter_epoch), sample.chars().count(), 32.0);
                 let visible: String = sample.chars().take(chars).collect();
                 ui.row().gap(12).children(|ui| {
                     ui.heading(format!("{shown_num:.0}"));
@@ -453,7 +441,7 @@ impl PresetsGallery {
 
 fn main() -> Result<(), cpui::Error> {
     cpui::run(
-        Options::new("cpui-motion Presets Gallery").size(780, 660),
-        PresetsGallery::default(),
+        Options::new("cpui-motion Gallery").size(780, 660),
+        Gallery::default(),
     )
 }

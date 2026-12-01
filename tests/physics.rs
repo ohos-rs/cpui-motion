@@ -372,30 +372,30 @@ fn oklab_round_trip_and_composite_animatable_channels() {
     assert!(p.0.abs() < 1e-4 && (p.1 - 10.0).abs() < 1e-4);
 }
 
-#[cfg(feature = "presets")]
+#[cfg(feature = "effects")]
 #[test]
-fn all_motion_presets_are_well_formed() {
-    use cpui_motion::{MotionKind, MotionPreset};
+fn all_effects_are_well_formed() {
+    use cpui_motion::{Effect, MotionKind};
 
     let id = MotionTransform::IDENTITY;
-    for &preset in MotionPreset::ALL {
-        let spec = preset.spec();
-        assert!(!spec.keyframes.is_empty(), "preset {} empty", preset.name());
+    for &effect in Effect::ALL {
+        let spec = effect.spec();
+        assert!(!spec.keyframes.is_empty(), "effect {} empty", effect.name());
         let start = spec.start_transform();
         let end = spec.end_transform();
-        match preset.kind() {
+        match effect.kind() {
             MotionKind::Enter => {
                 assert_eq!(
                     end,
                     id,
-                    "enter preset {} must end at IDENTITY",
-                    preset.name()
+                    "enter effect {} must end at IDENTITY",
+                    effect.name()
                 );
                 assert_ne!(
                     start,
                     id,
-                    "enter preset {} should not start at IDENTITY",
-                    preset.name()
+                    "enter effect {} should not start at IDENTITY",
+                    effect.name()
                 );
                 assert_eq!(spec.timing.repeat, Repeat::Once);
             }
@@ -403,14 +403,14 @@ fn all_motion_presets_are_well_formed() {
                 assert_eq!(
                     start,
                     id,
-                    "exit preset {} must start at IDENTITY",
-                    preset.name()
+                    "exit effect {} must start at IDENTITY",
+                    effect.name()
                 );
                 assert_ne!(
                     end,
                     id,
-                    "exit preset {} should not end at IDENTITY",
-                    preset.name()
+                    "exit effect {} should not end at IDENTITY",
+                    effect.name()
                 );
                 assert_eq!(spec.timing.repeat, Repeat::Once);
             }
@@ -418,14 +418,14 @@ fn all_motion_presets_are_well_formed() {
                 assert_eq!(
                     start,
                     id,
-                    "attention preset {} must start at IDENTITY",
-                    preset.name()
+                    "attention effect {} must start at IDENTITY",
+                    effect.name()
                 );
                 assert_eq!(
                     end,
                     id,
-                    "attention preset {} must end at IDENTITY",
-                    preset.name()
+                    "attention effect {} must end at IDENTITY",
+                    effect.name()
                 );
                 assert_eq!(spec.timing.repeat, Repeat::Once);
             }
@@ -433,8 +433,8 @@ fn all_motion_presets_are_well_formed() {
                 assert_eq!(
                     spec.timing.repeat,
                     Repeat::Infinite,
-                    "loop preset {} must be infinite",
-                    preset.name()
+                    "loop effect {} must be infinite",
+                    effect.name()
                 );
             }
         }

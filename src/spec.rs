@@ -1,15 +1,15 @@
 //! Data-driven multi-channel motion specifications ([`MotionSpec`]) and category tags
 //! ([`MotionKind`]).
 //!
-//! Enable the `presets` Cargo feature for 120+ ready-made [`crate::MotionPreset`] effects,
-//! [`crate::PresencePreset`] component transitions, design-system springs/easings,
-//! interactive container modifiers, and procedural UI effects.
+//! Enable the `effects` Cargo feature for 137 built-in `Effect` animations,
+//! 24 `Presence` component transitions, design-system springs and easings,
+//! choreography helpers, interactive container modifiers, and procedural UI effects.
 
 use crate::animatable::MotionTransform;
 use crate::keyframes::{KeyframeTiming, Keyframes};
 use crate::spring::Spring;
 
-/// Category of a motion specification or preset.
+/// Category of a motion specification or built-in `Effect` (when `effects` is enabled).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MotionKind {
     /// Brings an element in: starts offset/hidden and ends at [`MotionTransform::IDENTITY`].

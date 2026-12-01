@@ -1,15 +1,15 @@
-//! Verification suite for the optional `presets` Cargo feature:
-//! 137 `MotionPreset`s, 24 `PresencePreset`s, design-system spring/easing tokens,
-//! choreography presets, interactive container presets, and procedural UI effects.
+//! Verification suite for the optional `effects` Cargo feature:
+//! 137 `Effect` animations, 24 `Presence` transitions, design-system spring/easing
+//! tokens, choreography patterns, interactive container modifiers, and procedural UI effects.
 
-#![cfg(feature = "presets")]
+#![cfg(feature = "effects")]
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use cpui::{App, Context, Offscreen, Theme, Ui};
+use cpui_motion::effects::{self, choreography, easings, springs};
 use cpui_motion::prelude::*;
-use cpui_motion::presets::{choreography, easings, effects, springs};
 
 struct Driver {
     renderer: Offscreen,
@@ -43,77 +43,70 @@ impl Driver {
 #[test]
 fn catalog_counts_names_groups_pairs_and_overrides() {
     assert!(
-        MotionPreset::ALL.len() >= 120,
-        "expected >= 120 MotionPresets, got {}",
-        MotionPreset::ALL.len()
+        Effect::ALL.len() >= 120,
+        "expected >= 120 Effects, got {}",
+        Effect::ALL.len()
     );
     assert!(
-        PresencePreset::ALL.len() >= 20,
-        "expected >= 20 PresencePresets, got {}",
-        PresencePreset::ALL.len()
+        Presence::ALL.len() >= 20,
+        "expected >= 20 Presence transitions, got {}",
+        Presence::ALL.len()
     );
 
-    // Every MotionPreset has a unique camelCase name and round-trips through from_name.
     let mut names = HashSet::new();
-    for &p in MotionPreset::ALL {
+    for &e in Effect::ALL {
         assert!(
-            names.insert(p.name()),
-            "duplicate MotionPreset name: {}",
-            p.name()
+            names.insert(e.name()),
+            "duplicate Effect name: {}",
+            e.name()
         );
-        assert_eq!(MotionPreset::from_name(p.name()), Some(p));
-        assert_eq!(
-            MotionPreset::from_name(&p.name().to_ascii_uppercase()),
-            Some(p)
-        );
-        // Overrides preserve keyframes and adjust timing/spring cleanly.
-        let custom = p.duration_ms(777.0).delay_ms(55.0).with_spring(Spring::gentle());
+        assert_eq!(Effect::from_name(e.name()), Some(e));
+        assert_eq!(Effect::from_name(&e.name().to_ascii_uppercase()), Some(e));
+
+        let custom = e.duration_ms(777.0).delay_ms(55.0).with_spring(Spring::gentle());
         assert_eq!(custom.timing.duration, Duration::from_millis(777));
         assert_eq!(custom.timing.delay, Duration::from_millis(55));
         assert_eq!(custom.spring, Some(Spring::gentle()));
 
-        // Reverse pairs map Enter <-> Exit cleanly.
-        if let Some(pair) = p.reverse_pair() {
-            match p.kind() {
+        if let Some(pair) = e.reverse_pair() {
+            match e.kind() {
                 MotionKind::Enter => assert_eq!(pair.kind(), MotionKind::Exit),
                 MotionKind::Exit => assert_eq!(pair.kind(), MotionKind::Enter),
                 other => panic!(
-                    "non-enter/exit preset {:?} has reverse pair {:?}",
+                    "non-enter/exit effect {:?} has reverse pair {:?}",
                     other, pair
                 ),
             }
         }
     }
 
-    // Every MotionGroup is represented.
-    for &g in MotionGroup::ALL {
+    for &g in EffectGroup::ALL {
         assert!(
-            MotionPreset::ALL.iter().any(|p| p.group() == g),
-            "MotionGroup::{g:?} has no presets"
+            Effect::ALL.iter().any(|e| e.group() == g),
+            "EffectGroup::{g:?} has no effects"
         );
     }
 
-    // Every PresencePreset has a unique name and distinct enter/exit config.
     let mut pnames = HashSet::new();
-    for &pp in PresencePreset::ALL {
+    for &tr in Presence::ALL {
         assert!(
-            pnames.insert(pp.name()),
-            "duplicate PresencePreset name: {}",
-            pp.name()
+            pnames.insert(tr.name()),
+            "duplicate Presence name: {}",
+            tr.name()
         );
-        let cfg = pp.config();
+        let cfg = tr.config();
         assert_eq!(cfg.present_value, MotionTransform::IDENTITY);
         assert_ne!(
             cfg.enter_from,
             MotionTransform::IDENTITY,
-            "PresencePreset::{} should animate from non-identity",
-            pp.name()
+            "Presence::{} should animate from non-identity",
+            tr.name()
         );
         assert_ne!(
             cfg.exit_to,
             MotionTransform::IDENTITY,
-            "PresencePreset::{} should exit to non-identity",
-            pp.name()
+            "Presence::{} should exit to non-identity",
+            tr.name()
         );
     }
 }
@@ -175,11 +168,9 @@ fn design_system_springs_easings_and_choreography_are_valid() {
     for e in all_easings {
         assert!((e.eval(0.0)).abs() < 1e-4);
         assert!((e.eval(1.0) - 1.0).abs() < 1e-4);
-        let mid = e.eval(0.5);
-        assert!(mid.is_finite());
+        assert!(e.eval(0.5).is_finite());
     }
 
-    // Choreography presets cap long lists cleanly.
     let list = choreography::list_cascade();
     assert_eq!(list.child_delay(0, 20), Duration::from_millis(30));
     assert!(list.child_delay(19, 20) <= Duration::from_millis(350));
@@ -198,7 +189,7 @@ fn design_system_springs_easings_and_choreography_are_valid() {
 }
 
 #[test]
-fn presence_preset_container_presets_and_effects_work_end_to_end() {
+fn unified_presence_container_modifiers_and_procedural_effects_work_end_to_end() {
     struct EffectsApp {
         open: bool,
         target_num: f32,
@@ -215,26 +206,27 @@ fn presence_preset_container_presets_and_effects_work_end_to_end() {
     impl App for EffectsApp {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             self.last_phase = None;
-            ui.presence_preset("dlg", self.open, PresencePreset::Dialog, |ui, p| {
+            // Unified `ui.presence` accepts `Presence::Dialog` directly!
+            ui.presence("dlg", self.open, Presence::Dialog, |ui, p| {
                 self.last_phase = Some(p.phase);
                 ui.motion_card("card")
-                    .preset_card_lift()
-                    .preset_enter(MotionPreset::FadeInUp)
+                    .hover_lift()
+                    .enter(Effect::FadeInUp)
                     .opacity(p.opacity())
                     .offset(p.offset_x(), p.offset_y())
                     .children(|_| {});
             });
 
-            self.shimmer = ui.effect_shimmer("sh");
-            self.dots = ui.effect_typing_dots("dots", 3);
-            self.ring = ui.effect_pulse_ring("ring");
-            self.bar = ui.effect_indeterminate_bar("bar");
-            self.counter = ui.effect_count_up("cnt", self.target_num);
-            self.typed = ui.effect_typewriter("tw", 10, 50.0);
-            self.marquee = ui.effect_marquee("mq", 200.0, 100.0);
-            let _ = ui.effect_skeleton_pulse("sk");
-            let _ = ui.effect_spinner_angle("sp", 800.0);
-            let _ = ui.effect_rainbow_oklab("rb", 4000.0, 0.7, 0.15);
+            self.shimmer = ui.shimmer("sh");
+            self.dots = ui.typing_dots("dots", 3);
+            self.ring = ui.pulse_ring("ring");
+            self.bar = ui.indeterminate_bar("bar");
+            self.counter = ui.count_up("cnt", self.target_num);
+            self.typed = ui.typewriter("tw", 10, 50.0);
+            self.marquee = ui.marquee("mq", 200.0, 100.0);
+            let _ = ui.skeleton_pulse("sk");
+            let _ = ui.spinner_angle("sp", 800.0);
+            let _ = ui.rainbow_oklab("rb", 4000.0, 0.7, 0.15);
         }
     }
 
@@ -263,12 +255,10 @@ fn presence_preset_container_presets_and_effects_work_end_to_end() {
     assert!(app.ring.0 >= 1.0 && app.ring.1 >= 0.0);
     assert!(app.marquee > 0.0);
 
-    // Advance past counter & typewriter completion.
     d.advance_ms(&mut app, 700);
     assert_eq!(app.typed, 10);
     assert!((app.counter - 100.0).abs() < 1e-3);
 
-    // Exit dialog through PresencePreset::Dialog and confirm unmount.
     app.open = false;
     d.advance_ms(&mut app, 20);
     assert_eq!(app.last_phase, Some(PresencePhase::Exiting));
@@ -287,16 +277,16 @@ fn procedural_effects_respect_reduced_motion_and_stay_idle() {
 
     impl App for ReducedFxApp {
         fn ui(&mut self, ui: &mut Ui<'_>) {
-            let _ = ui.effect_shimmer("sh");
-            let _ = ui.effect_skeleton_pulse("sk");
-            self.dots = ui.effect_typing_dots("dots", 3);
-            let _ = ui.effect_spinner_angle("sp", 900.0);
-            let _ = ui.effect_pulse_ring("ring");
-            let _ = ui.effect_indeterminate_bar("bar");
-            self.counter = ui.effect_count_up("cnt", 500.0);
-            self.typed = ui.effect_typewriter("tw", 42, 30.0);
-            let _ = ui.effect_rainbow_oklab("rb", 4000.0, 0.7, 0.15);
-            self.marquee = ui.effect_marquee("mq", 300.0, 80.0);
+            let _ = ui.shimmer("sh");
+            let _ = ui.skeleton_pulse("sk");
+            self.dots = ui.typing_dots("dots", 3);
+            let _ = ui.spinner_angle("sp", 900.0);
+            let _ = ui.pulse_ring("ring");
+            let _ = ui.indeterminate_bar("bar");
+            self.counter = ui.count_up("cnt", 500.0);
+            self.typed = ui.typewriter("tw", 42, 30.0);
+            let _ = ui.rainbow_oklab("rb", 4000.0, 0.7, 0.15);
+            self.marquee = ui.marquee("mq", 300.0, 80.0);
         }
     }
 

@@ -1,4 +1,4 @@
-//! Ready-made [`Orchestration`] choreography presets for lists, menus, grids,
+//! Ready-made [`Orchestration`] choreography patterns for lists, menus, grids,
 //! modals, and hero layouts.
 
 use std::time::Duration;

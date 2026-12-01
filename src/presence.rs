@@ -11,9 +11,7 @@ use cpui::{Style, Ui};
 
 use crate::animatable::{Animatable, MAX_CHANNELS, MotionTransform};
 use crate::engine::{ChannelEngine, StepParams, resolve_runtime_settings};
-use crate::preset::MotionSpec;
-#[cfg(feature = "presets")]
-use crate::presets::MotionPreset;
+use crate::spec::MotionSpec;
 use crate::spring::Spring;
 use crate::transition::{Playback, ReducedMotion, Transition};
 
@@ -242,7 +240,7 @@ impl PresenceConfig<MotionTransform> {
     }
 
     /// Builds a [`PresenceConfig`] using the endpoints of an enter and exit [`MotionSpec`]
-    /// driven by `transition`.
+    /// (or built-in `Effect` when the `effects` feature is enabled) driven by `transition`.
     #[must_use]
     pub fn from_specs(
         enter: impl Into<MotionSpec>,
@@ -258,17 +256,26 @@ impl PresenceConfig<MotionTransform> {
             transition,
         )
     }
+}
 
-    /// Builds a [`PresenceConfig`] using the endpoints of an enter and exit [`MotionPreset`]
-    /// driven by `transition`.
-    #[cfg(feature = "presets")]
-    #[must_use]
-    pub fn from_presets(
-        enter: MotionPreset,
-        exit: MotionPreset,
-        transition: impl Into<Transition>,
-    ) -> Self {
-        Self::from_specs(enter, exit, transition)
+/// Conversion into a [`PresenceConfig`] for [`presence`] and [`presence_group`].
+///
+/// Implemented by [`PresenceConfig<T>`] for any [`Animatable`] `T`, and (when the
+/// `effects` feature is enabled) by built-in `Presence` transitions such as
+/// `Presence::Dialog` and `Presence::ToastBottom`.
+pub trait IntoPresenceConfig {
+    /// Animated value type delivered in [`PresenceState<Self::Value>`].
+    type Value: Animatable;
+
+    /// Converts `self` into a concrete [`PresenceConfig`].
+    fn into_presence_config(self) -> PresenceConfig<Self::Value>;
+}
+
+impl<T: Animatable> IntoPresenceConfig for PresenceConfig<T> {
+    type Value = T;
+
+    fn into_presence_config(self) -> PresenceConfig<T> {
+        self
     }
 }
 
@@ -473,13 +480,14 @@ impl PresenceSlot {
 ///
 /// If `present` flips back to `true` mid-exit, the element revives smoothly with its
 /// current velocity preserved.
-pub fn presence<'a, K: Hash, T: Animatable, R>(
+pub fn presence<'a, K: Hash, C: IntoPresenceConfig, R>(
     ui: &mut Ui<'a>,
     key: K,
     present: bool,
-    config: PresenceConfig<T>,
-    f: impl FnOnce(&mut Ui<'a>, PresenceState<T>) -> R,
+    config: C,
+    f: impl FnOnce(&mut Ui<'a>, PresenceState<C::Value>) -> R,
 ) -> Option<R> {
+    let config = config.into_presence_config();
     let now = ui.elapsed().as_secs_f64();
     let theme = ui.theme();
     let (reduced, time_scale, max_dt) = resolve_runtime_settings(&theme, config.reduced_motion);
@@ -522,19 +530,20 @@ impl<K, Item> Default for PresenceGroupStore<K, Item> {
 /// Removed items remain rendered in place with [`PresencePhase::Exiting`] until their exit
 /// transition finishes. Steady frames with no additions or removals perform zero heap
 /// allocations (updating existing cached items via [`Clone::clone_from`]).
-pub fn presence_group<'a, GK, K, Item, T>(
+pub fn presence_group<'a, GK, K, Item, C>(
     ui: &mut Ui<'a>,
     group_key: GK,
     items: &[Item],
     mut key_fn: impl FnMut(&Item) -> K,
-    config: PresenceConfig<T>,
-    mut render: impl FnMut(&mut Ui<'a>, &Item, PresenceState<T>),
+    config: C,
+    mut render: impl FnMut(&mut Ui<'a>, &Item, PresenceState<C::Value>),
 ) where
     GK: Hash,
     K: Hash + Eq + Clone + 'static,
     Item: Clone + 'static,
-    T: Animatable,
+    C: IntoPresenceConfig,
 {
+    let config = config.into_presence_config();
     let now = ui.elapsed().as_secs_f64();
     let theme = ui.theme();
     let (reduced, time_scale, max_dt) = resolve_runtime_settings(&theme, config.reduced_motion);

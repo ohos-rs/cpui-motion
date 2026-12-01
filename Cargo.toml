@@ -15,17 +15,17 @@ cpui = "0.1.2"
 
 [features]
 default = []
-# Enables 120+ out-of-the-box animation presets (`MotionPreset`, `PresencePreset`,
-# interactive container effects, design-system springs/easings, choreography, and
-# procedural UI effects such as shimmer, typing dots, pulse rings, and count-up).
-presets = []
+# Enables the built-in animation catalog: 137 `Effect` keyframe animations,
+# 24 `Presence` component transitions, design-system springs & easings,
+# choreography helpers, interactive container modifiers, and procedural UI effects.
+effects = []
 
 [package.metadata.docs.rs]
 all-features = true
 
 [[example]]
-name = "presets_gallery"
-required-features = ["presets"]
+name = "gallery"
+required-features = ["effects"]
 
 [lints.rust]
 unsafe_code = "deny"
