@@ -112,6 +112,24 @@ impl KeyframeTiming {
         Self::new(Duration::from_secs_f64(secs))
     }
 
+    /// Overrides the iteration duration.
+    #[must_use]
+    pub const fn duration(mut self, duration: Duration) -> Self {
+        self.duration = duration;
+        self
+    }
+
+    /// Overrides the iteration duration in milliseconds.
+    #[must_use]
+    pub fn duration_ms(self, ms: f32) -> Self {
+        let secs = if ms.is_finite() && ms > 0.0 {
+            f64::from(ms) / 1000.0
+        } else {
+            0.0
+        };
+        self.duration(Duration::from_secs_f64(secs))
+    }
+
     /// Sets the default per-segment easing curve.
     #[must_use]
     pub const fn ease(mut self, easing: Easing) -> Self {

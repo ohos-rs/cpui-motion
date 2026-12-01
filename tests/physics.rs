@@ -6,10 +6,10 @@ use std::time::Duration;
 use cpui::{Color, Rect};
 use cpui_motion::{
     Animatable, Curve, DiffClamp, EaseMode, Easing, Extrapolate, Inertia, Keyframe, KeyframeTiming,
-    Keyframes, MAX_CHANNELS, MotionKind, MotionPreset, MotionTransform, MotionValue, OklabColor,
-    Orchestration, Phase, PlaybackDirection, Repeat, Sequence, Spring, SpringState, Stagger,
-    StaggerFrom, StepPosition, Tween, VelocityTracker, When, interpolate_oklab_colors,
-    interpolate_range, sample_decay, sample_easing, sample_spring, stagger_steps,
+    Keyframes, MAX_CHANNELS, MotionTransform, MotionValue, OklabColor, Orchestration, Phase,
+    PlaybackDirection, Repeat, Sequence, Spring, SpringState, Stagger, StaggerFrom, StepPosition,
+    Tween, VelocityTracker, When, interpolate_oklab_colors, interpolate_range, sample_decay,
+    sample_easing, sample_spring, stagger_steps,
 };
 
 fn mul2x2(a: [[f64; 2]; 2], b: [[f64; 2]; 2]) -> [[f64; 2]; 2] {
@@ -372,8 +372,11 @@ fn oklab_round_trip_and_composite_animatable_channels() {
     assert!(p.0.abs() < 1e-4 && (p.1 - 10.0).abs() < 1e-4);
 }
 
+#[cfg(feature = "presets")]
 #[test]
 fn all_motion_presets_are_well_formed() {
+    use cpui_motion::{MotionKind, MotionPreset};
+
     let id = MotionTransform::IDENTITY;
     for &preset in MotionPreset::ALL {
         let spec = preset.spec();

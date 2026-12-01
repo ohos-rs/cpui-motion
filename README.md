@@ -81,7 +81,7 @@ impl App for Demo {
 | `Spring` | Closed-form under/critical/overdamped (`f64` overflow-safe), `propagator`, `step_ramp`, `settle_time`, `from_response_damping`, `from_duration_bounce`, 8 presets |
 | `Tween` & `Easing` | Data-driven `Copy` `Easing` (CSS `CubicBezier`, `Steps`, 11 analytic `Curve`s × `In/Out/InOut`, `Custom(fn)`), `Repeat`, `PlaybackDirection`, `Tween::theme` |
 | `Inertia` | Closed-form exponential decay, bounded clamp & multi-bounce per frame, `bounce_spring`, `project_target`, `rest_time` |
-| `Keyframes` & `MotionPreset` | Stack-backed 8-stop WAAPI keyframes, backwards fill, `repeat_synced`, 35 built-in `Enter`/`Exit`/`Attention`/`Loop` presets |
+| `Keyframes` & `MotionSpec` | Stack-backed 8-stop WAAPI keyframes, backwards fill, `repeat_synced`, custom `MotionSpec` with optional spring playback |
 | `Presence` & `PresenceGroup` | Enter/exit/mid-exit velocity-preserving revival for single widgets and keyed lists |
 | `Flip`, `follow_rect`, `Reveal` | FLIP layout reordering, shared-element rect follower (`layoutId`), spring/tween vertical & horizontal reveals |
 | `Draggable` & `VelocityTracker` | Direct 1:1 pointer tracking while held, elastic rubber-band bounds, release handoff to `SpringTo`, `Inertia`, or `Snap` detents |
@@ -89,12 +89,35 @@ impl App for Demo {
 | `Variants` & `Stagger` | `StaggerFrom::{First, Last, Center, Index}`, capped list stagger, `When::{Together, BeforeChildren, AfterChildren}` |
 | `MotionValue`, `DiffClamp`, `Sequence` | Standalone app-owned animated value, scroll-linked `DiffClamp` with settling, piecewise `interpolate_range` / `interpolate_oklab_colors`, stack-backed `Sequence` |
 
+## Optional `presets` Feature (Off by Default)
+
+To keep default builds minimal and aligned with CPUI's pay-only-for-what-you-use philosophy, the out-of-the-box preset catalog is disabled by default (`default = []`). Enable it in `Cargo.toml`:
+
+```toml
+[dependencies]
+cpui-motion = { version = "0.1", features = ["presets"] }
+```
+
+Enabling `presets` unlocks:
+- **137 `MotionPreset` animations** (`Enter` 51 · `Exit` 43 · `Attention` 24 · `Loop` 19) across 11 `MotionGroup`s (`Fade`, `Slide`, `Zoom`, `Back`, `Bounce`, `Rotate`, `Special`, `Shake`, `Elastic`, `Emphasis`, `Ambient`) with `.reverse_pair()`, `.from_name()`, `.duration_ms()`, `.delay_ms()`, and `.with_spring()`.
+- **24 `PresencePreset` component transitions**: `Dialog`, `Modal`, `Popover`, `Dropdown`, `Tooltip`, `Toast{Top,Bottom,Left,Right}`, `Drawer{Left,Right}`, `BottomSheet`, `TopSheet`, `Banner`, `MenuItem`, `ListItem`, `Badge`, `Backdrop`, `Page{Push,Pop,Crossfade}`, `TabSlide{Left,Right}`, `ZoomCard`.
+- **Interactive `MotionContainer` shortcuts**: `.preset_card_lift()`, `.preset_tactile_press()`, `.preset_nudge_{right,left,up}()`, `.preset_soft_highlight()`, `.preset_enter(...)`.
+- **Design-system tokens**: `presets::springs::*` & `presets::easings::*` (`SwiftUI`/Apple HIG, Material Design 3, Fluent UI, Tailwind).
+- **Choreography presets**: `presets::choreography::{list_cascade, menu_cascade, hero_entrance, grid_center_ripple, grid_ripple_from, exit_reverse, modal_sequence}`.
+- **Procedural UI effects** (`presets::effects` & `ui.effect_*`, all zero-allocation): `shimmer`, `skeleton_pulse`, `typing_dots`, `spinner_angle`, `pulse_ring`, `indeterminate_bar`, `count_up`, `typewriter`, `rainbow_oklab`, `marquee`.
+
 ## Running Tests & Showcase
 
 ```bash
+# Default (minimal core, presets disabled)
 cargo test
 cargo clippy --all-targets
 cargo run --release --example showcase
+
+# With optional presets catalog enabled
+cargo test --features presets
+cargo clippy --all-targets --features presets
+cargo run --release --features presets --example presets_gallery
 ```
 
 ## License

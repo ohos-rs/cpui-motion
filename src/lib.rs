@@ -20,6 +20,15 @@
 //! - **Reduced motion**: automatically follows `ui.theme().motion <= 0.0` (with subtree and
 //!   per-animation overrides via [`MotionConfig`] and [`ReducedMotion`]).
 //!
+//! # Optional `presets` feature (off by default)
+//!
+//! Enable `features = ["presets"]` to unlock the ready-made preset catalog:
+//! 137 keyframe `MotionPreset` effects, 24 UI component `PresencePreset` transitions,
+//! design-system springs & easings (`SwiftUI`, Material 3, Fluent, Tailwind),
+//! choreography presets, interactive `MotionContainer` modifiers, and procedural UI
+//! effects (shimmer, typing dots, pulse rings, indeterminate progress bars, count-up,
+//! typewriter, Oklab rainbow, marquee).
+//!
 //! # Quick start
 //!
 //! ```
@@ -68,6 +77,8 @@ mod keyframes;
 mod layout;
 mod presence;
 mod preset;
+#[cfg(feature = "presets")]
+pub mod presets;
 mod spring;
 mod transition;
 mod tween;
@@ -87,7 +98,9 @@ pub use inertia::{DEFAULT_DECELERATION, DEFAULT_REST_SPEED, Inertia, sample_deca
 pub use keyframes::{Keyframe, KeyframeTiming, Keyframes, MAX_KEYFRAMES, ResolvedKeyframes};
 pub use layout::{FlipBuilder, RevealAxis, RevealBuilder, flip_rect, follow_rect};
 pub use presence::{PresenceConfig, PresencePhase, PresenceState, presence, presence_group};
-pub use preset::{MotionKind, MotionPreset, MotionSpec};
+pub use preset::{MotionKind, MotionSpec};
+#[cfg(feature = "presets")]
+pub use presets::{MotionGroup, MotionPreset, PresencePreset};
 pub use spring::{MAX_SAMPLES, Spring, SpringState, sample_spring};
 pub use transition::{MotionConfig, Playback, ReducedMotion, Transition, with_motion_config};
 pub use tween::{PlaybackDirection, Repeat, Tween};
@@ -103,9 +116,11 @@ pub mod prelude {
     pub use crate::{
         Animatable, Curve, DragAxis, DragConfig, DragRelease, DragState, EaseMode, Easing,
         Extrapolate, Inertia, Interpolate, Keyframe, KeyframeTiming, Keyframes, MotionConfig,
-        MotionContainer, MotionKind, MotionOutput, MotionPreset, MotionSpec, MotionTransform,
-        MotionUiExt, MotionValue, OklabColor, Orchestration, Phase, Playback, PlaybackDirection,
-        PresenceConfig, PresencePhase, PresenceState, ReducedMotion, Repeat, RevealAxis, Sequence,
-        Spring, Stagger, StaggerFrom, StepPosition, Transition, Tween, VariantScope, When,
+        MotionContainer, MotionKind, MotionOutput, MotionSpec, MotionTransform, MotionUiExt,
+        MotionValue, OklabColor, Orchestration, Phase, Playback, PlaybackDirection, PresenceConfig,
+        PresencePhase, PresenceState, ReducedMotion, Repeat, RevealAxis, Sequence, Spring, Stagger,
+        StaggerFrom, StepPosition, Transition, Tween, VariantScope, When,
     };
+    #[cfg(feature = "presets")]
+    pub use crate::{MotionGroup, MotionPreset, PresencePreset};
 }

@@ -259,9 +259,40 @@ impl Showcase {
                 }
             });
 
-            let shake = ui.motion_trigger("shake", self.shake_count, MotionPreset::Shake);
-            let jump = ui.motion_trigger("jump", self.jump_count, MotionPreset::Jump);
-            let float = ui.motion_preset("float", MotionPreset::Float);
+            #[cfg(feature = "presets")]
+            let (shake, jump, float) = (
+                ui.motion_trigger("shake", self.shake_count, MotionPreset::Shake),
+                ui.motion_trigger("jump", self.jump_count, MotionPreset::Jump),
+                ui.motion_preset("float", MotionPreset::Float),
+            );
+            #[cfg(not(feature = "presets"))]
+            let (shake, jump, float) = {
+                let id = MotionTransform::IDENTITY;
+                let shake_spec = MotionSpec::new(
+                    Keyframes::from_values([
+                        id,
+                        id.with_offset(-10.0, 0.0),
+                        id.with_offset(10.0, 0.0),
+                        id.with_offset(-6.0, 0.0),
+                        id.with_offset(6.0, 0.0),
+                        id,
+                    ]),
+                    KeyframeTiming::ms(420.0).ease(Easing::EaseInOut),
+                );
+                let jump_spec = MotionSpec::new(
+                    Keyframes::from_values([id, id.with_offset(0.0, -18.0), id]),
+                    KeyframeTiming::ms(520.0).ease(Easing::EaseInOut),
+                );
+                let float_spec = MotionSpec::new(
+                    Keyframes::from_values([id, id.with_offset(0.0, -8.0), id]),
+                    KeyframeTiming::ms(1600.0).ease(Easing::EASE_IN_OUT_SINE).infinite(),
+                );
+                (
+                    ui.motion_trigger("shake", self.shake_count, shake_spec),
+                    ui.motion_trigger("jump", self.jump_count, jump_spec),
+                    ui.motion_preset("float", float_spec),
+                )
+            };
 
             ui.presence(
                 "hero-presence",

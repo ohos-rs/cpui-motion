@@ -11,7 +11,9 @@ use cpui::{Style, Ui};
 
 use crate::animatable::{Animatable, MAX_CHANNELS, MotionTransform};
 use crate::engine::{ChannelEngine, StepParams, resolve_runtime_settings};
-use crate::preset::MotionPreset;
+use crate::preset::MotionSpec;
+#[cfg(feature = "presets")]
+use crate::presets::MotionPreset;
 use crate::spring::Spring;
 use crate::transition::{Playback, ReducedMotion, Transition};
 
@@ -239,22 +241,34 @@ impl PresenceConfig<MotionTransform> {
         Self::new(off, id, off, transition)
     }
 
-    /// Builds a [`PresenceConfig`] using the endpoints of an enter and exit [`MotionPreset`]
+    /// Builds a [`PresenceConfig`] using the endpoints of an enter and exit [`MotionSpec`]
     /// driven by `transition`.
     #[must_use]
-    pub fn from_presets(
-        enter: MotionPreset,
-        exit: MotionPreset,
+    pub fn from_specs(
+        enter: impl Into<MotionSpec>,
+        exit: impl Into<MotionSpec>,
         transition: impl Into<Transition>,
     ) -> Self {
-        let enter_spec = enter.spec();
-        let exit_spec = exit.spec();
+        let enter_spec = enter.into();
+        let exit_spec = exit.into();
         Self::new(
             enter_spec.start_transform(),
             MotionTransform::IDENTITY,
             exit_spec.end_transform(),
             transition,
         )
+    }
+
+    /// Builds a [`PresenceConfig`] using the endpoints of an enter and exit [`MotionPreset`]
+    /// driven by `transition`.
+    #[cfg(feature = "presets")]
+    #[must_use]
+    pub fn from_presets(
+        enter: MotionPreset,
+        exit: MotionPreset,
+        transition: impl Into<Transition>,
+    ) -> Self {
+        Self::from_specs(enter, exit, transition)
     }
 }
 

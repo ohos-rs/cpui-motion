@@ -240,13 +240,14 @@ pub trait MotionUiExt<'a> {
         timing: KeyframeTiming,
     ) -> KeyframesBuilder<'_, 'a, K, T>;
 
-    /// Plays a ready-made [`MotionPreset`](crate::MotionPreset) or custom [`MotionSpec`] on mount (or loop).
+    /// Plays a custom [`MotionSpec`] (or built-in `MotionPreset` when the `presets` feature
+    /// is enabled) on mount (or loop).
     fn motion_preset<K: Hash>(&mut self, key: K, spec: impl Into<MotionSpec>) -> MotionTransform;
 
-    /// Plays a one-shot [`MotionPreset`](crate::MotionPreset) or [`MotionSpec`] whenever `trigger` changes
-    /// (at rest when `trigger == 0`).
+    /// Plays a one-shot [`MotionSpec`] (or built-in `MotionPreset` when the `presets` feature
+    /// is enabled) whenever `trigger` changes (at rest when `trigger == 0`).
     ///
-    /// Ideal for attention animations like [`MotionPreset::Shake`](crate::MotionPreset::Shake) on validation errors.
+    /// Ideal for attention animations like shake on validation errors.
     fn motion_trigger<K: Hash>(
         &mut self,
         key: K,
@@ -349,6 +350,91 @@ pub trait MotionUiExt<'a> {
 
     /// Creates an animated card container styled from the current CPUI theme.
     fn motion_card<K: Hash>(&mut self, key: K) -> MotionContainer<'_, 'a, K>;
+
+    /// Like [`presence`](Self::presence), driven by a ready-made
+    /// [`PresencePreset`](crate::PresencePreset).
+    ///
+    /// Requires the `presets` Cargo feature.
+    #[cfg(feature = "presets")]
+    fn presence_preset<K: Hash, R>(
+        &mut self,
+        key: K,
+        present: bool,
+        preset: crate::PresencePreset,
+        f: impl FnOnce(&mut Ui<'a>, PresenceState<MotionTransform>) -> R,
+    ) -> Option<R>;
+
+    /// Like [`presence_group`](Self::presence_group), driven by a ready-made
+    /// [`PresencePreset`](crate::PresencePreset).
+    ///
+    /// Requires the `presets` Cargo feature.
+    #[cfg(feature = "presets")]
+    fn presence_group_preset<GK, K, Item>(
+        &mut self,
+        group_key: GK,
+        items: &[Item],
+        key_fn: impl FnMut(&Item) -> K,
+        preset: crate::PresencePreset,
+        render: impl FnMut(&mut Ui<'a>, &Item, PresenceState<MotionTransform>),
+    ) where
+        GK: Hash,
+        K: Hash + Eq + Clone + 'static,
+        Item: Clone + 'static;
+
+    /// Synchronized `0.0..=1.0` skeleton shimmer sweep position (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_shimmer<K: Hash>(&mut self, key: K) -> f32;
+
+    /// Synchronized skeleton placeholder opacity pulse in `0.35..=0.85` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_skeleton_pulse<K: Hash>(&mut self, key: K) -> f32;
+
+    /// Staggered bouncing chat typing indicator Y offsets (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_typing_dots<K: Hash>(
+        &mut self,
+        key: K,
+        count: usize,
+    ) -> [f32; crate::presets::effects::MAX_TYPING_DOTS];
+
+    /// Synchronized clockwise spinner rotation angle in degrees (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_spinner_angle<K: Hash>(&mut self, key: K, period_ms: f32) -> f32;
+
+    /// Expanding notification / radar ping ring `(scale, opacity)` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_pulse_ring<K: Hash>(&mut self, key: K) -> (f32, f32);
+
+    /// Material-style indeterminate linear progress bar `(start_frac, end_frac)` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_indeterminate_bar<K: Hash>(&mut self, key: K) -> (f32, f32);
+
+    /// Smooth exponential ease-out numeric counter toward `target` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_count_up<K: Hash>(&mut self, key: K, target: f32) -> f32;
+
+    /// Smooth typewriter character reveal count in `0..=total_chars` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_typewriter<K: Hash>(
+        &mut self,
+        key: K,
+        total_chars: usize,
+        chars_per_sec: f32,
+    ) -> usize;
+
+    /// Perceptually uniform Oklab hue cycle color (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_rainbow_oklab<K: Hash>(
+        &mut self,
+        key: K,
+        period_ms: f32,
+        lightness: f32,
+        chroma: f32,
+    ) -> cpui::Color;
+
+    /// Continuous horizontal marquee scroll offset in `0.0..span` (`presets` feature).
+    #[cfg(feature = "presets")]
+    fn effect_marquee<K: Hash>(&mut self, key: K, span: f32, speed_px_per_sec: f32) -> f32;
 }
 
 impl<'a> MotionUiExt<'a> for Ui<'a> {
@@ -440,6 +526,14 @@ impl<'a> MotionUiExt<'a> for Ui<'a> {
             // Keep resting at identity until triggered at least once (and keep slot warm).
             let rest = Keyframes::from_values([MotionTransform::IDENTITY]);
             return self.keyframes_with(key, rest, KeyframeTiming::ms(0.0)).trigger(0).get();
+        }
+        if let Some(spring) = spec.spring {
+            let start = spec.start_transform();
+            let end = spec.end_transform();
+            return self
+                .motion_with((key, trigger), end, spring.delay(spec.timing.delay))
+                .initial(start)
+                .get();
         }
         self.keyframes_with(key, spec.keyframes, spec.timing).trigger(trigger).get()
     }
@@ -564,5 +658,97 @@ impl<'a> MotionUiExt<'a> for Ui<'a> {
             .rounded(t.radius_lg)
             .shadow(12, 2, t.shadow);
         MotionContainer::new(self, key, style)
+    }
+
+    #[cfg(feature = "presets")]
+    fn presence_preset<K: Hash, R>(
+        &mut self,
+        key: K,
+        present: bool,
+        preset: crate::PresencePreset,
+        f: impl FnOnce(&mut Ui<'a>, PresenceState<MotionTransform>) -> R,
+    ) -> Option<R> {
+        presence(self, key, present, preset.config(), f)
+    }
+
+    #[cfg(feature = "presets")]
+    fn presence_group_preset<GK, K, Item>(
+        &mut self,
+        group_key: GK,
+        items: &[Item],
+        key_fn: impl FnMut(&Item) -> K,
+        preset: crate::PresencePreset,
+        render: impl FnMut(&mut Ui<'a>, &Item, PresenceState<MotionTransform>),
+    ) where
+        GK: Hash,
+        K: Hash + Eq + Clone + 'static,
+        Item: Clone + 'static,
+    {
+        presence_group(self, group_key, items, key_fn, preset.config(), render);
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_shimmer<K: Hash>(&mut self, key: K) -> f32 {
+        crate::presets::effects::shimmer(self, key)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_skeleton_pulse<K: Hash>(&mut self, key: K) -> f32 {
+        crate::presets::effects::skeleton_pulse(self, key)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_typing_dots<K: Hash>(
+        &mut self,
+        key: K,
+        count: usize,
+    ) -> [f32; crate::presets::effects::MAX_TYPING_DOTS] {
+        crate::presets::effects::typing_dots(self, key, count)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_spinner_angle<K: Hash>(&mut self, key: K, period_ms: f32) -> f32 {
+        crate::presets::effects::spinner_angle(self, key, period_ms)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_pulse_ring<K: Hash>(&mut self, key: K) -> (f32, f32) {
+        crate::presets::effects::pulse_ring(self, key)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_indeterminate_bar<K: Hash>(&mut self, key: K) -> (f32, f32) {
+        crate::presets::effects::indeterminate_bar(self, key)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_count_up<K: Hash>(&mut self, key: K, target: f32) -> f32 {
+        crate::presets::effects::count_up(self, key, target)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_typewriter<K: Hash>(
+        &mut self,
+        key: K,
+        total_chars: usize,
+        chars_per_sec: f32,
+    ) -> usize {
+        crate::presets::effects::typewriter(self, key, total_chars, chars_per_sec)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_rainbow_oklab<K: Hash>(
+        &mut self,
+        key: K,
+        period_ms: f32,
+        lightness: f32,
+        chroma: f32,
+    ) -> cpui::Color {
+        crate::presets::effects::rainbow_oklab(self, key, period_ms, lightness, chroma)
+    }
+
+    #[cfg(feature = "presets")]
+    fn effect_marquee<K: Hash>(&mut self, key: K, span: f32, speed_px_per_sec: f32) -> f32 {
+        crate::presets::effects::marquee(self, key, span, speed_px_per_sec)
     }
 }

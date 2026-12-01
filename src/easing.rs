@@ -157,6 +157,8 @@ impl Easing {
     pub const EASE_OUT_QUAD: Self = Self::Curve(Curve::Quad, EaseMode::Out);
     /// Quadratic ease-in-out.
     pub const EASE_IN_OUT_QUAD: Self = Self::Curve(Curve::Quad, EaseMode::InOut);
+    /// Cubic ease-in.
+    pub const EASE_IN_CUBIC: Self = Self::Curve(Curve::Cubic, EaseMode::In);
     /// Cubic ease-out.
     pub const EASE_OUT_CUBIC: Self = Self::Curve(Curve::Cubic, EaseMode::Out);
     /// Cubic ease-in-out.
