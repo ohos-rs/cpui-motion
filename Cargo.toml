@@ -1,7 +1,7 @@
 [package]
 name = "cpui-motion"
 description = "State-driven, velocity-preserving, zero-allocation animation library for CPUI."
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -11,7 +11,7 @@ keywords = ["cpui", "gui", "animation", "motion", "spring"]
 categories = ["gui"]
 
 [dependencies]
-cpui = "0.1.2"
+cpui = "0.2.0"
 
 [features]
 default = []

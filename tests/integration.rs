@@ -610,3 +610,78 @@ fn motion_container_and_standalone_motion_value_work_end_to_end() {
     }
     assert!((d.app.mv.value() - 120.0).abs() < 0.1);
 }
+
+#[test]
+fn motion_container_animates_per_corner_radius_and_margin_and_flip_preserves_margin() {
+    struct Style02App {
+        expanded: bool,
+        flip_rect: Rect,
+    }
+
+    impl App for Style02App {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.column().fill().children(|ui| {
+                let top_r = if self.expanded { 16.0 } else { 4.0 };
+                let margin = if self.expanded { 12.0 } else { 2.0 };
+                ui.motion_row("rounded-card")
+                    .transition(Tween::ms(200.0))
+                    .size(120, 48)
+                    .rounded_t(top_r)
+                    .m(margin)
+                    .bg(Color::hex(0x2563eb))
+                    .children(|_| {});
+
+                let (_, resp) = ui
+                    .flip("margined-flip", Spring::snappy())
+                    .style(cpui::Style::row().size(80, 32).m(16).bg(Color::hex(0x10b981)))
+                    .children_with_response(|_| {});
+                self.flip_rect = resp.rect();
+            });
+        }
+    }
+
+    let mut d = Driver::new(
+        Style02App {
+            expanded: false,
+            flip_rect: Rect::default(),
+        },
+        Theme::light(),
+    );
+    d.frame();
+    // Flip outer anchor should honor the 16 px left margin rather than applying it to the inner box.
+    let initial_y = d.app.flip_rect.y;
+    assert!(
+        (d.app.flip_rect.x - 16.0).abs() < 1.0,
+        "FLIP outer anchor should start at x=16 due to margin, got {:?}",
+        d.app.flip_rect
+    );
+
+    d.app.expanded = true;
+    let out = d.frame();
+    assert!(
+        out.repaint,
+        "per-corner radius & margin transition should animate"
+    );
+
+    for _ in 0..120 {
+        let o = d.advance(Duration::from_millis(16));
+        if !o.repaint {
+            break;
+        }
+    }
+    let settled = d.advance(Duration::from_millis(16));
+    assert!(
+        !settled.repaint,
+        "per-corner radius & margin transition must settle cleanly"
+    );
+    assert!(
+        (d.app.flip_rect.x - 16.0).abs() < 1.0,
+        "FLIP outer anchor x must stay at 16, got {:?}",
+        d.app.flip_rect
+    );
+    assert!(
+        (d.app.flip_rect.y - (initial_y + 20.0)).abs() < 1.0,
+        "expanded top+bottom margin (2->12 each) should shift sibling by +20 px: before={initial_y}, after={}",
+        d.app.flip_rect.y
+    );
+}

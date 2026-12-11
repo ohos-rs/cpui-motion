@@ -6,7 +6,7 @@
 
 use std::ops::RangeInclusive;
 
-use cpui::{Color, Edges, Rect, Shadow, Style};
+use cpui::{Color, Corners, Edges, Rect, Shadow, Style};
 
 /// Maximum number of scalar `f32` channels packed into a single [`Animatable`] value.
 ///
@@ -17,7 +17,7 @@ pub const MAX_CHANNELS: usize = 8;
 /// for allocation-free animation.
 ///
 /// Built-in implementations cover `f32`, `f64`, [`Phase`], [`Color`], [`OklabColor`],
-/// [`Edges`], [`Rect`], [`Shadow`], [`MotionTransform`], fixed `[f32; N]` arrays
+/// [`Corners`], [`Edges`], [`Rect`], [`Shadow`], [`MotionTransform`], fixed `[f32; N]` arrays
 /// (`N <= 8`), and 2-, 3-, and 4-element tuples whose total channel count fits in
 /// [`MAX_CHANNELS`].
 pub trait Animatable: Copy + PartialEq + 'static {
@@ -329,6 +329,26 @@ impl Animatable for OklabColor {
 
     fn epsilon() -> f32 {
         1.0 / 512.0
+    }
+}
+
+impl Animatable for Corners {
+    const CHANNELS: usize = 4;
+
+    fn to_channels(self, out: &mut [f32; MAX_CHANNELS]) {
+        out[0] = self.top_left;
+        out[1] = self.top_right;
+        out[2] = self.bottom_right;
+        out[3] = self.bottom_left;
+    }
+
+    fn from_channels(channels: &[f32; MAX_CHANNELS]) -> Self {
+        Corners {
+            top_left: channels[0].max(0.0),
+            top_right: channels[1].max(0.0),
+            bottom_right: channels[2].max(0.0),
+            bottom_left: channels[3].max(0.0),
+        }
     }
 }
 
