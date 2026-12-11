@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use cpui::{Color, Rect};
+use cpui::{Color, Corners, Rect};
 use cpui_motion::{
     Animatable, Curve, DiffClamp, EaseMode, Easing, Extrapolate, Inertia, Keyframe, KeyframeTiming,
     Keyframes, MAX_CHANNELS, MotionTransform, MotionValue, OklabColor, Orchestration, Phase,
@@ -365,6 +365,27 @@ fn oklab_round_trip_and_composite_animatable_channels() {
         &[Color::hex(0x2563eb), Color::hex(0xfacc15)],
     );
     assert!(mid.g > 0.5, "oklab midpoint should stay luminous: {mid:?}");
+
+    // Per-corner Corners animatable roundtrip, clamping, and interpolation.
+    let corners = Corners {
+        top_left: 4.0,
+        top_right: 8.0,
+        bottom_right: 12.0,
+        bottom_left: 0.0,
+    };
+    let mut corner_ch = [0.0; MAX_CHANNELS];
+    corners.to_channels(&mut corner_ch);
+    assert_eq!(Corners::from_channels(&corner_ch), corners);
+    let mid_corners = Corners::all(0.0).lerp(corners, 0.5);
+    assert_eq!(
+        mid_corners,
+        Corners {
+            top_left: 2.0,
+            top_right: 4.0,
+            bottom_right: 6.0,
+            bottom_left: 0.0,
+        }
+    );
 
     // MotionTransform point rotation 90 degrees clockwise about origin.
     let rot = MotionTransform::IDENTITY.with_rotation(90.0);

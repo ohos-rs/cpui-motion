@@ -3,7 +3,7 @@
 
 use std::hash::Hash;
 
-use cpui::{Align, Color, Direction, Edges, Length, Rect, Response, Sizing, Style, Ui};
+use cpui::{Align, Color, Direction, Edges, Inset, Length, Rect, Response, Sizing, Style, Ui};
 
 use crate::animatable::{Animatable, MAX_CHANNELS};
 use crate::engine::{ChannelEngine, StepParams, resolve_runtime_settings};
@@ -265,6 +265,9 @@ impl<'u, 'a, K: Hash> FlipBuilder<'u, 'a, K> {
             aspect_ratio: self.style.aspect_ratio,
             layout_priority: self.style.layout_priority,
             col_span: self.style.col_span,
+            margin: self.style.margin,
+            absolute: self.style.absolute,
+            inset: self.style.inset,
             ..Style::default()
         };
 
@@ -284,6 +287,9 @@ impl<'u, 'a, K: Hash> FlipBuilder<'u, 'a, K> {
             aspect_ratio: None,
             layout_priority: 0.0,
             col_span: 1,
+            margin: Edges::default(),
+            absolute: false,
+            inset: Inset::default(),
             offset: (
                 self.style.offset.0 + flip_offset.0,
                 self.style.offset.1 + flip_offset.1,

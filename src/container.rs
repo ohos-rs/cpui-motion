@@ -3,7 +3,7 @@
 
 use std::hash::Hash;
 
-use cpui::{Color, Edges, Length, Response, Shadow, Sizing, Style, Ui};
+use cpui::{Color, Corners, Edges, Length, Response, Shadow, Sizing, Style, Ui};
 
 use crate::animatable::{Animatable, MAX_CHANNELS};
 use crate::engine::{ChannelEngine, StepParams, resolve_runtime_settings};
@@ -16,20 +16,24 @@ struct StyleMotionSlot {
     hovered: bool,
     pressed: bool,
     focused: bool,
-    /// Slot 0: `[offset_x, offset_y, opacity, radius, gap, fixed_w, fixed_h]` (7 channels)
+    /// Slot 0: `[offset_x, offset_y, opacity, gap, fixed_w, fixed_h]` (6 channels)
     geom: ChannelEngine,
-    /// Slot 1: `padding` `[left, right, top, bottom]` (4 channels)
+    /// Slot 1: `radius` `[top_left, top_right, bottom_right, bottom_left]` (4 channels)
+    radius: ChannelEngine,
+    /// Slot 2: `padding` `[left, right, top, bottom]` (4 channels)
     padding: ChannelEngine,
-    /// Slot 2: `background` `[r, g, b, a]` (4 channels) + `has_bg`
+    /// Slot 3: `margin` `[left, right, top, bottom]` (4 channels)
+    margin: ChannelEngine,
+    /// Slot 4: `background` `[r, g, b, a]` (4 channels) + `has_bg`
     bg: ChannelEngine,
     has_bg: bool,
-    /// Slot 3: `border` `[width, r, g, b, a]` (5 channels) + `has_border`
+    /// Slot 5: `border` `[width, r, g, b, a]` (5 channels) + `has_border`
     border: ChannelEngine,
     has_border: bool,
-    /// Slot 4: `shadow` `[blur, offset, r, g, b, a]` (6 channels) + `has_shadow`
+    /// Slot 6: `shadow` `[blur, offset, r, g, b, a]` (6 channels) + `has_shadow`
     shadow: ChannelEngine,
     has_shadow: bool,
-    /// Slot 5: `ring` `[width, r, g, b, a]` (5 channels) + `has_ring`
+    /// Slot 7: `ring` `[width, r, g, b, a]` (5 channels) + `has_ring`
     ring: ChannelEngine,
     has_ring: bool,
 }
@@ -39,13 +43,12 @@ fn pack_geom(style: &Style) -> [f32; MAX_CHANNELS] {
     out[0] = style.offset.0;
     out[1] = style.offset.1;
     out[2] = style.opacity;
-    out[3] = style.radius;
-    out[4] = style.gap;
-    out[5] = match style.width {
+    out[3] = style.gap;
+    out[4] = match style.width {
         Sizing::Fixed(w) => w,
         _ => 0.0,
     };
-    out[6] = match style.height {
+    out[5] = match style.height {
         Sizing::Fixed(h) => h,
         _ => 0.0,
     };
@@ -118,11 +121,11 @@ impl StyleMotionSlot {
     ) -> (Style, bool) {
         let mut any_active = false;
 
-        // 1. Geometry + opacity + radius + gap + fixed size
+        // 1. Geometry + opacity + gap + fixed size
         let geom_target = pack_geom(&target);
         let geom_init = initial.as_ref().map(pack_geom);
         let (geom_out, _, a0) = self.geom.update(StepParams {
-            channels: 7,
+            channels: 6,
             epsilon: 0.001,
             target: geom_target,
             initial: geom_init,
@@ -135,7 +138,29 @@ impl StyleMotionSlot {
         });
         any_active |= a0;
 
-        // 2. Padding
+        // 2. Per-corner radius (`Corners`)
+        let mut rad_target = [0.0; MAX_CHANNELS];
+        target.radius.to_channels(&mut rad_target);
+        let rad_init = initial.map(|s| {
+            let mut ch = [0.0; MAX_CHANNELS];
+            s.radius.to_channels(&mut ch);
+            ch
+        });
+        let (rad_out, _, a_rad) = self.radius.update(StepParams {
+            channels: 4,
+            epsilon: 0.01,
+            target: rad_target,
+            initial: rad_init,
+            transition,
+            playback: Playback::Running,
+            reduced,
+            time_scale,
+            max_dt,
+            now,
+        });
+        any_active |= a_rad;
+
+        // 3. Padding
         let mut pad_target = [0.0; MAX_CHANNELS];
         target.padding.to_channels(&mut pad_target);
         let pad_init = initial.map(|s| {
@@ -156,6 +181,28 @@ impl StyleMotionSlot {
             now,
         });
         any_active |= a1;
+
+        // 4. Margin
+        let mut margin_target = [0.0; MAX_CHANNELS];
+        target.margin.to_channels(&mut margin_target);
+        let margin_init = initial.map(|s| {
+            let mut ch = [0.0; MAX_CHANNELS];
+            s.margin.to_channels(&mut ch);
+            ch
+        });
+        let (margin_out, _, a_margin) = self.margin.update(StepParams {
+            channels: 4,
+            epsilon: 0.01,
+            target: margin_target,
+            initial: margin_init,
+            transition,
+            playback: Playback::Running,
+            reduced,
+            time_scale,
+            max_dt,
+            now,
+        });
+        any_active |= a_margin;
 
         // 3. Background color
         let bg_fallback = if self.bg.initialized {
@@ -277,15 +324,16 @@ impl StyleMotionSlot {
         let mut out = target;
         out.offset = (geom_out[0], geom_out[1]);
         out.opacity = geom_out[2].clamp(0.0, 1.0);
-        out.radius = geom_out[3].max(0.0);
-        out.gap = geom_out[4].max(0.0);
+        out.gap = geom_out[3].max(0.0);
         if matches!(target.width, Sizing::Fixed(_)) {
-            out.width = Sizing::Fixed(geom_out[5].max(0.0));
+            out.width = Sizing::Fixed(geom_out[4].max(0.0));
         }
         if matches!(target.height, Sizing::Fixed(_)) {
-            out.height = Sizing::Fixed(geom_out[6].max(0.0));
+            out.height = Sizing::Fixed(geom_out[5].max(0.0));
         }
+        out.radius = Corners::from_channels(&rad_out);
         out.padding = Edges::from_channels(&pad_out);
+        out.margin = Edges::from_channels(&margin_out);
         out.background = if self.has_bg {
             Some(Color::from_channels(&bg_out))
         } else {
@@ -470,6 +518,30 @@ impl<'u, 'a, K: Hash> MotionContainer<'u, 'a, K> {
         self
     }
 
+    /// Sets uniform outer margin.
+    pub fn m(mut self, margin: impl Length) -> Self {
+        self.style = self.style.m(margin);
+        self
+    }
+
+    /// Sets horizontal outer margin.
+    pub fn mx(mut self, margin: impl Length) -> Self {
+        self.style = self.style.mx(margin);
+        self
+    }
+
+    /// Sets vertical outer margin.
+    pub fn my(mut self, margin: impl Length) -> Self {
+        self.style = self.style.my(margin);
+        self
+    }
+
+    /// Sets per-edge outer margin.
+    pub fn margin(mut self, margin: Edges) -> Self {
+        self.style = self.style.margin(margin);
+        self
+    }
+
     /// Sets spacing between children.
     pub fn gap(mut self, gap: impl Length) -> Self {
         self.style = self.style.gap(gap);
@@ -488,9 +560,39 @@ impl<'u, 'a, K: Hash> MotionContainer<'u, 'a, K> {
         self
     }
 
-    /// Sets corner radius.
+    /// Sets uniform corner radius.
     pub fn rounded(mut self, radius: impl Length) -> Self {
         self.style = self.style.rounded(radius);
+        self
+    }
+
+    /// Sets per-corner radii.
+    pub fn rounded_corners(mut self, radius: impl Into<Corners>) -> Self {
+        self.style.radius = radius.into();
+        self
+    }
+
+    /// Rounds the top two corners.
+    pub fn rounded_t(mut self, radius: impl Length) -> Self {
+        self.style = self.style.rounded_t(radius);
+        self
+    }
+
+    /// Rounds the bottom two corners.
+    pub fn rounded_b(mut self, radius: impl Length) -> Self {
+        self.style = self.style.rounded_b(radius);
+        self
+    }
+
+    /// Rounds the left two corners.
+    pub fn rounded_l(mut self, radius: impl Length) -> Self {
+        self.style = self.style.rounded_l(radius);
+        self
+    }
+
+    /// Rounds the right two corners.
+    pub fn rounded_r(mut self, radius: impl Length) -> Self {
+        self.style = self.style.rounded_r(radius);
         self
     }
 

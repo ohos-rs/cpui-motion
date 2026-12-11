@@ -17,6 +17,16 @@ Designed specifically around CPUI's immediate-mode CPU rendering architecture, c
 
 ## Quick Example
 
+Add `cpui` and `cpui-motion` to `Cargo.toml`:
+
+```toml
+[dependencies]
+cpui = "0.2"
+cpui-motion = "0.2.0"
+```
+
+> Note: `cpui 0.2` also exports its own `cpui::Easing` / `cpui::Motion`; import specific items from `cpui` (as below) rather than `use cpui::*` alongside `cpui_motion::prelude::*`.
+
 ```rust
 use cpui::{App, Color, Options, Ui};
 use cpui_motion::prelude::*;
@@ -77,7 +87,7 @@ impl App for Demo {
 
 | Module | Highlights |
 |---|---|
-| `Animatable` | `f32`, `f64`, `Phase`, `Color`, `OklabColor`, `Edges`, `Rect`, `Shadow`, `MotionTransform`, `[f32; 1..=8]`, 2/3/4-tuples (compile-time checked `<= 8` channels) |
+| `Animatable` | `f32`, `f64`, `Phase`, `Color`, `OklabColor`, `Corners`, `Edges`, `Rect`, `Shadow`, `MotionTransform`, `[f32; 1..=8]`, 2/3/4-tuples (compile-time checked `<= 8` channels) |
 | `Spring` | Closed-form under/critical/overdamped (`f64` overflow-safe), `propagator`, `step_ramp`, `settle_time`, `from_response_damping`, `from_duration_bounce`, 8 presets |
 | `Tween` & `Easing` | Data-driven `Copy` `Easing` (CSS `CubicBezier`, `Steps`, 11 analytic `Curve`s × `In/Out/InOut`, `Custom(fn)`), `Repeat`, `PlaybackDirection`, `Tween::theme` |
 | `Inertia` | Closed-form exponential decay, bounded clamp & multi-bounce per frame, `bounce_spring`, `project_target`, `rest_time` |
@@ -95,7 +105,7 @@ To keep default builds minimal and aligned with CPUI's pay-only-for-what-you-use
 
 ```toml
 [dependencies]
-cpui-motion = { version = "0.1", features = ["effects"] }
+cpui-motion = { version = "0.2.0", features = ["effects"] }
 ```
 
 Enabling `effects` unlocks:
